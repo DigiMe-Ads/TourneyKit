@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
+.dark {
+  color-scheme: dark;
+}
+
+/*
+ * Dark mode overrides for the neutral palette + soft accent backgrounds.
+ * Written unlayered (outside @layer) so they always win over Tailwind's
+ * layered utility classes, regardless of selector order — this lets every
+ * component that already uses bg-white/text-gray-900/etc. pick up dark mode
+ * automatically without touching each file.
+ */
+.dark .bg-white { background-color: #1f2937; }
+.dark .bg-gray-50 { background-color: #111827; }
+.dark .bg-gray-100 { background-color: #374151; }
+.dark .bg-gray-200 { background-color: #4b5563; }
+.dark .hover\:bg-gray-50:hover { background-color: #283544; }
+.dark .hover\:bg-gray-100:hover { background-color: #374151; }
+
+.dark .border-gray-50 { border-color: #1f2937; }
+.dark .border-gray-100 { border-color: #1f2937; }
+.dark .border-gray-200 { border-color: #374151; }
+.dark .border-gray-300 { border-color: #4b5563; }
+.dark .hover\:border-gray-300:hover { border-color: #4b5563; }
+.dark .hover\:border-emerald-400:hover { border-color: #34d399; }
+
+.dark .text-gray-900 { color: #f3f4f6; }
+.dark .text-gray-800 { color: #e5e7eb; }
+.dark .text-gray-700 { color: #d1d5db; }
+.dark .text-gray-600 { color: #9ca3af; }
+.dark .text-gray-500 { color: #9ca3af; }
+.dark .text-gray-400 { color: #6b7280; }
+.dark .text-gray-300 { color: #4b5563; }
+.dark .placeholder\:text-gray-400::placeholder { color: #6b7280; }
+.dark .hover\:text-gray-900:hover { color: #f3f4f6; }
+
+.dark .disabled\:bg-gray-50:disabled { background-color: #111827; }
+.dark .disabled\:text-gray-500:disabled { color: #9ca3af; }
+
+.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
+.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.2); }
+.dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.14); }
+.dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.2); }
+.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.14); }
+.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.2); }
+.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.14); }
+.dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.2); }
+.dark .bg-purple-50 { background-color: rgba(168, 85, 247, 0.14); }
+.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.2); }
