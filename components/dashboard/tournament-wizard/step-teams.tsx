@@ -2,22 +2,31 @@
 
 import { useState } from 'react'
 import { Plus, Trash2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { FREE_PLAN_LIMITS } from '@/lib/plan-limits'
 import type { WizardData } from './wizard'
 
 interface Props {
   data: WizardData
   update: (partial: Partial<WizardData>) => void
+  isUnlimited: boolean
 }
 
-export function StepTeams({ data, update }: Props) {
+export function StepTeams({ data, update, isUnlimited }: Props) {
   const [newName, setNewName] = useState('')
   const totalSlots = data.groups.reduce((sum, g) => sum + g.teamCount, 0)
+  const maxTeams = isUnlimited ? Infinity : FREE_PLAN_LIMITS.maxTeamsPerTournament
+  const atTeamCap = data.teams.length >= maxTeams
 
   function addTeam() {
     const trimmed = newName.trim()
     if (!trimmed) return
+    if (atTeamCap) {
+      toast.error(`Free plan allows a maximum of ${FREE_PLAN_LIMITS.maxTeamsPerTournament} teams per tournament.`)
+      return
+    }
     update({ teams: [...data.teams, { name: trimmed }] })
     setNewName('')
   }
@@ -35,7 +44,12 @@ export function StepTeams({ data, update }: Props) {
       const names = text.split('\n')
         .map(l => l.split(',')[0].replace(/"/g, '').trim())
         .filter(Boolean)
-      update({ teams: [...data.teams, ...names.map(name => ({ name }))] })
+      const room = maxTeams - data.teams.length
+      const toAdd = isUnlimited ? names : names.slice(0, Math.max(0, room))
+      if (!isUnlimited && toAdd.length < names.length) {
+        toast.error(`Only added ${toAdd.length} of ${names.length} teams — Free plan allows a maximum of ${FREE_PLAN_LIMITS.maxTeamsPerTournament} teams per tournament.`)
+      }
+      update({ teams: [...data.teams, ...toAdd.map(name => ({ name }))] })
     }
     reader.readAsText(file)
     e.target.value = ''
@@ -71,11 +85,17 @@ export function StepTeams({ data, update }: Props) {
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTeam() } }}
           className="flex-1"
         />
-        <Button onClick={addTeam} disabled={!newName.trim()} size="md">
+        <Button onClick={addTeam} disabled={!newName.trim() || atTeamCap} size="md">
           <Plus size={16} />
           Add
         </Button>
       </div>
+
+      {!isUnlimited && (
+        <p className="text-xs text-gray-400">
+          Free plan: up to {FREE_PLAN_LIMITS.maxTeamsPerTournament} teams per tournament. Upgrade to Pro for unlimited teams.
+        </p>
+      )}
 
       {/* CSV import */}
       <div>

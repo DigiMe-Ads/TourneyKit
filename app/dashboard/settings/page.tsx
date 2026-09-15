@@ -9,7 +9,7 @@ export default async function SettingsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   const { data: profile } = await supabase
     .from('profiles')
-    .select('display_name, avatar_url, subscription_tier')
+    .select('display_name, avatar_url, subscription_tier, plan_exempt')
     .eq('id', user!.id)
     .single()
 

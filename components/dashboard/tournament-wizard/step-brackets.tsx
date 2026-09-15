@@ -1,8 +1,7 @@
 'use client'
 
-import { Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
+import { Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { WizardData, BracketConfig } from './wizard'
@@ -10,6 +9,7 @@ import type { WizardData, BracketConfig } from './wizard'
 interface Props {
   data: WizardData
   update: (partial: Partial<WizardData>) => void
+  isUnlimited: boolean
 }
 
 function patchBracket(brackets: BracketConfig[], id: string, patch: Partial<BracketConfig>): BracketConfig[] {
@@ -23,7 +23,7 @@ const BRACKET_PRESETS = [
   { name: 'Bowl', feedFromType: 'bracket_round_losers' as const, feedFromConfig: { round: 1 }, size: 4 },
 ]
 
-export function StepBrackets({ data, update }: Props) {
+export function StepBrackets({ data, update, isUnlimited }: Props) {
   const { brackets, groups } = data
   const [expanded, setExpanded] = useState<string | null>(brackets[0]?.id ?? null)
   const maxGroupSize = Math.max(1, ...groups.map(g => g.teamCount))
@@ -67,31 +67,35 @@ export function StepBrackets({ data, update }: Props) {
       <div>
         <h2 className="text-lg font-semibold text-gray-900 mb-0.5">Brackets</h2>
         <p className="text-sm text-gray-500">
-          Define each knockout bracket and where teams come from. Run Cup, Plate, Shield, and Bowl in parallel.
+          {isUnlimited
+            ? 'Define each knockout bracket and where teams come from. Run Cup, Plate, Shield, and Bowl in parallel.'
+            : 'Free plan includes a single Cup bracket. Upgrade to Pro for Plate, Shield, Bowl, and parallel brackets.'}
         </p>
       </div>
 
       {/* Presets */}
-      <div>
-        <p className="text-xs font-medium text-gray-500 mb-2">Quick add</p>
-        <div className="flex flex-wrap gap-2">
-          {BRACKET_PRESETS.map(p => (
+      {isUnlimited && (
+        <div>
+          <p className="text-xs font-medium text-gray-500 mb-2">Quick add</p>
+          <div className="flex flex-wrap gap-2">
+            {BRACKET_PRESETS.map(p => (
+              <button
+                key={p.name}
+                onClick={() => addBracket(p)}
+                className="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors bg-white"
+              >
+                + {p.name}
+              </button>
+            ))}
             <button
-              key={p.name}
-              onClick={() => addBracket(p)}
-              className="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors bg-white"
+              onClick={() => addBracket()}
+              className="px-3 py-1.5 text-xs font-medium border border-dashed border-gray-300 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors bg-white"
             >
-              + {p.name}
+              + Custom
             </button>
-          ))}
-          <button
-            onClick={() => addBracket()}
-            className="px-3 py-1.5 text-xs font-medium border border-dashed border-gray-300 rounded-lg hover:border-emerald-400 hover:text-emerald-700 transition-colors bg-white"
-          >
-            + Custom
-          </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Bracket list */}
       <div className="flex flex-col gap-3">
@@ -142,6 +146,8 @@ export function StepBrackets({ data, update }: Props) {
                   label="Bracket name"
                   value={bracket.name}
                   onChange={e => patch(bracket.id, { name: e.target.value })}
+                  disabled={!isUnlimited}
+                  hint={!isUnlimited ? 'Free plan brackets must be named "Cup". Upgrade to Pro to rename or add more brackets.' : undefined}
                 />
 
                 <div className="grid grid-cols-2 gap-4">

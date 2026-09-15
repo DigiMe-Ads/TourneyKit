@@ -3,29 +3,41 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FREE_PLAN_LIMITS } from '@/lib/plan-limits'
 import type { WizardData, GroupConfig } from './wizard'
 
 interface Props {
   data: WizardData
   update: (partial: Partial<WizardData>) => void
+  isUnlimited: boolean
 }
 
 function updateGroup(groups: GroupConfig[], id: string, patch: Partial<GroupConfig>): GroupConfig[] {
   return groups.map(g => g.id === id ? { ...g, ...patch } : g)
 }
 
-export function StepGroups({ data, update }: Props) {
+export function StepGroups({ data, update, isUnlimited }: Props) {
   const { groups } = data
+  const totalTeams = groups.reduce((sum, g) => sum + g.teamCount, 0)
+  const atGroupCap = !isUnlimited && groups.length >= FREE_PLAN_LIMITS.maxGroupsPerTournament
+  const atTeamCap = !isUnlimited && totalTeams >= FREE_PLAN_LIMITS.maxTeamsPerTournament
 
   function addGroup() {
+    if (atGroupCap || atTeamCap) return
     const letter = String.fromCharCode(65 + groups.length)
     update({
       groups: [...groups, {
         id: crypto.randomUUID(),
         name: `Group ${letter}`,
-        teamCount: 4,
+        teamCount: 3,
       }],
     })
+  }
+
+  function maxTeamCountFor(group: GroupConfig): number {
+    if (isUnlimited) return 8
+    const others = totalTeams - group.teamCount
+    return Math.max(3, Math.min(8, FREE_PLAN_LIMITS.maxTeamsPerTournament - others))
   }
 
   function removeGroup(id: string) {
@@ -36,8 +48,6 @@ export function StepGroups({ data, update }: Props) {
   function patchGroup(id: string, patch: Partial<GroupConfig>) {
     update({ groups: updateGroup(groups, id, patch) })
   }
-
-  const totalTeams = groups.reduce((sum, g) => sum + g.teamCount, 0)
 
   return (
     <div className="flex flex-col gap-5">
@@ -69,7 +79,7 @@ export function StepGroups({ data, update }: Props) {
                 onChange={e => patchGroup(group.id, { teamCount: Number(e.target.value) })}
                 className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                {[3, 4, 5, 6, 7, 8].map(n => (
+                {[3, 4, 5, 6, 7, 8].filter(n => n <= maxTeamCountFor(group)).map(n => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>
@@ -85,7 +95,13 @@ export function StepGroups({ data, update }: Props) {
         ))}
       </div>
 
-      <Button variant="secondary" size="sm" onClick={addGroup} className="self-start">
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={addGroup}
+        disabled={atGroupCap || atTeamCap}
+        className="self-start"
+      >
         <Plus size={15} />
         Add group
       </Button>
@@ -96,6 +112,12 @@ export function StepGroups({ data, update }: Props) {
         <span className="font-semibold">{totalTeams} total team slots</span>
         <p className="text-xs text-emerald-600 mt-1">You will assign teams to groups in the final step.</p>
       </div>
+
+      {!isUnlimited && (
+        <p className="text-xs text-gray-400">
+          Free plan: up to {FREE_PLAN_LIMITS.maxGroupsPerTournament} groups and {FREE_PLAN_LIMITS.maxTeamsPerTournament} teams total. Upgrade to Pro for unlimited groups and teams.
+        </p>
+      )}
     </div>
   )
 }

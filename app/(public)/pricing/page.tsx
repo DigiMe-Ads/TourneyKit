@@ -1,23 +1,32 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { CheckCircle2, Zap } from 'lucide-react'
+import { CheckCircle2, XCircle, Zap } from 'lucide-react'
 
 export const metadata: Metadata = { title: 'Pricing' }
 
-const freeTier = [
+const freeTierIncluded = [
+  '1 active tournament',
+  'Cup bracket only',
+  '4 groups, 16 teams',
+  'Real-time live updates',
+]
+
+const freeTierExcluded = [
   'Unlimited tournaments',
   'Unlimited groups and teams',
-  'All bracket types (Cup, Plate, Shield, Bowl)',
-  'Public shareable links',
-  'Real-time live updates',
+  'All bracket types (Plate, Shield, Bowl)',
+  'Unlimited public shareable links',
   'Parallel brackets',
   'Home & away legs',
   'Penalty shootout tracking',
 ]
 
 const proTier = [
-  'Everything in Free',
+  'Unlimited tournaments',
+  'Unlimited groups and teams',
+  'All bracket types (Cup, Plate, Shield, Bowl)',
+  'Unlimited public shareable links',
   'Player stats and top scorers',
   'Tournament templates',
   'Co-admin / editor access',
@@ -36,11 +45,11 @@ export default function PricingPage() {
         <div className="text-center mb-14">
           <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 text-xs font-medium px-3 py-1.5 rounded-full mb-6">
             <Zap size={12} />
-            Open beta — everything free until billing launches
+            Pro billing coming soon
           </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Simple, honest pricing</h1>
           <p className="text-gray-500 text-lg max-w-xl mx-auto">
-            TourneyKit is free during open beta. When billing launches, all existing accounts keep full access to the features they used during beta.
+            Free covers casual, one-off tournaments. Pro unlocks unlimited tournaments, groups, and brackets — billing launches soon, and accounts created before Free plan limits took effect keep the unrestricted access they already have.
           </p>
         </div>
 
@@ -61,9 +70,15 @@ export default function PricingPage() {
               <Button variant="secondary" className="w-full mb-8">Get started free</Button>
             </Link>
             <ul className="space-y-3">
-              {freeTier.map(item => (
+              {freeTierIncluded.map(item => (
                 <li key={item} className="flex items-start gap-2.5 text-sm text-gray-600">
                   <CheckCircle2 size={16} className="text-emerald-500 mt-0.5 shrink-0" />
+                  {item}
+                </li>
+              ))}
+              {freeTierExcluded.map(item => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-red-500">
+                  <XCircle size={16} className="text-red-400 mt-0.5 shrink-0" />
                   {item}
                 </li>
               ))}
@@ -81,7 +96,7 @@ export default function PricingPage() {
               <h2 className="text-xl font-bold text-white mb-1">Pro</h2>
               <p className="text-gray-400 text-sm">For clubs, schools, and tournament directors</p>
               <div className="mt-4">
-                <span className="text-4xl font-bold text-white">$9</span>
+                <span className="text-4xl font-bold text-white">$12</span>
                 <span className="text-gray-500 text-sm ml-1">/ month</span>
               </div>
             </div>
@@ -105,20 +120,20 @@ export default function PricingPage() {
           <div className="grid md:grid-cols-2 gap-8">
             {[
               {
-                q: 'Is it really free during beta?',
-                a: 'Yes — all features, unlimited tournaments, no card required. When billing launches we will give you advance notice.',
+                q: 'What does the Free plan include?',
+                a: 'One active tournament at a time, a single Cup bracket, up to 4 groups and 16 teams, and real-time live updates — no card required.',
               },
               {
-                q: 'What happens to my tournaments when billing starts?',
-                a: 'All tournaments you created during beta remain yours and stay accessible. You will not lose any data.',
+                q: 'What happens to my tournaments if I already had an account?',
+                a: 'Accounts created before Free plan limits took effect keep unrestricted access — all your existing tournaments, groups, and brackets stay exactly as they are.',
               },
               {
                 q: 'Can multiple people manage a tournament?',
-                a: 'Co-admin access is a Pro feature coming soon. During beta the tournament owner handles all score entry.',
+                a: 'Co-admin access is a Pro feature coming soon. On Free, the tournament owner handles all score entry.',
               },
               {
                 q: 'How many tournaments can I create?',
-                a: 'Unlimited — on both Free and Pro. Each tournament gets its own public link and can run independently at the same time.',
+                a: 'On Free, 1 active tournament at a time — mark it completed to start another. Pro will offer unlimited tournaments running in parallel, each with its own public link.',
               },
               {
                 q: 'Can spectators view without an account?',

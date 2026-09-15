@@ -67,7 +67,11 @@ const defaultData: WizardData = {
   teams: [],
 }
 
-export function TournamentWizard() {
+interface TournamentWizardProps {
+  isUnlimited: boolean
+}
+
+export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
   const router = useRouter()
   const [step, setStep] = useState(0)
   const [data, setData] = useState<WizardData>(defaultData)
@@ -102,7 +106,7 @@ export function TournamentWizard() {
       .single()
 
     if (tErr || !tournament) {
-      toast.error('Failed to create tournament')
+      toast.error(tErr?.message || 'Failed to create tournament')
       setSaving(false)
       return
     }
@@ -117,7 +121,7 @@ export function TournamentWizard() {
       .single()
 
     if (gsErr || !groupStage) {
-      toast.error('Failed to create group stage')
+      toast.error(gsErr?.message || 'Failed to create group stage')
       setSaving(false)
       return
     }
@@ -132,7 +136,7 @@ export function TournamentWizard() {
           display_order: i,
         }))
       )
-      if (gErr) { toast.error('Failed to create groups'); setSaving(false); return }
+      if (gErr) { toast.error(gErr.message || 'Failed to create groups'); setSaving(false); return }
     }
 
     // 4. Create brackets
@@ -151,7 +155,7 @@ export function TournamentWizard() {
           display_order: b.displayOrder,
         }))
       )
-      if (bErr) { toast.error('Failed to create brackets'); setSaving(false); return }
+      if (bErr) { toast.error(bErr.message || 'Failed to create brackets'); setSaving(false); return }
     }
 
     // 5. Create teams
@@ -159,14 +163,14 @@ export function TournamentWizard() {
       const { error: teamErr } = await supabase.from('teams').insert(
         data.teams.map(t => ({ tournament_id: tid, name: t.name }))
       )
-      if (teamErr) { toast.error('Failed to add teams'); setSaving(false); return }
+      if (teamErr) { toast.error(teamErr.message || 'Failed to add teams'); setSaving(false); return }
     }
 
     toast.success('Tournament created!')
     router.push(`/dashboard/${tid}`)
   }
 
-  const stepProps = { data, update }
+  const stepProps = { data, update, isUnlimited }
 
   return (
     <div>

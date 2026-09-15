@@ -16,6 +16,7 @@ interface Props {
     email: string
     display_name?: string | null
     subscription_tier?: string | null
+    plan_exempt?: boolean | null
   }
 }
 
@@ -73,13 +74,15 @@ export function AccountSettings({ user }: Props) {
         </CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <Badge variant={user.subscription_tier === 'pro' ? 'success' : 'default'} className="mb-1">
-              {user.subscription_tier === 'pro' ? 'Pro' : 'Free (open beta)'}
+            <Badge variant={user.subscription_tier === 'pro' || user.plan_exempt ? 'success' : 'default'} className="mb-1">
+              {user.subscription_tier === 'pro' ? 'Pro' : user.plan_exempt ? 'Free (unlimited)' : 'Free'}
             </Badge>
             <p className="text-sm text-gray-500">
               {user.subscription_tier === 'pro'
                 ? 'You have full access to all features.'
-                : 'All features are free during the open beta.'}
+                : user.plan_exempt
+                ? 'Your account was created before Free plan limits took effect, so it keeps unrestricted access.'
+                : 'Free plan: 1 active tournament, a single Cup bracket, up to 4 groups and 16 teams.'}
             </p>
           </div>
           <Button variant="secondary" size="sm" disabled>
