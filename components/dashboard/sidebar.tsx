@@ -1,12 +1,14 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { Trophy, LayoutDashboard, Plus, Settings, LogOut, User } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
+import { Spinner } from '@/components/ui/spinner'
 import { ThemeToggle } from '@/components/theme-toggle'
 
 interface SidebarProps {
@@ -26,8 +28,11 @@ const navItems = [
 export function Sidebar({ user }: SidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
+  const [signingOut, setSigningOut] = useState(false)
 
   async function handleSignOut() {
+    if (signingOut) return
+    setSigningOut(true)
     const supabase = createClient()
     await supabase.auth.signOut()
     toast.success('Signed out')
@@ -97,9 +102,10 @@ export function Sidebar({ user }: SidebarProps) {
         </Link>
         <button
           onClick={handleSignOut}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors"
+          disabled={signingOut}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <LogOut size={16} />
+          {signingOut ? <Spinner size={16} /> : <LogOut size={16} />}
           Sign out
         </button>
       </div>

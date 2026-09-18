@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { Badge } from '@/components/ui/badge'
 import { Calendar, MapPin, Pencil, X } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { toDatetimeLocal, formatKickoff } from '@/lib/utils'
 import { advanceBrackets } from '@/lib/bracket-engine'
 
@@ -150,7 +151,7 @@ function TeamEventsPanel({ teamId, teamName, players, matchId, tournamentId, eve
                 disabled={removing === e.id}
                 className="text-gray-300 hover:text-red-500 disabled:opacity-30 transition-colors shrink-0"
               >
-                <X size={12} />
+                {removing === e.id ? <Spinner size={12} /> : <X size={12} />}
               </button>
             </li>
           ))}
@@ -181,9 +182,9 @@ function TeamEventsPanel({ teamId, teamName, players, matchId, tournamentId, eve
             <button
               onClick={addGoal}
               disabled={!scorer || savingGoal}
-              className="text-xs font-medium px-2 py-1 rounded-md bg-emerald-600 text-white disabled:opacity-40 hover:bg-emerald-700 transition-colors shrink-0"
+              className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md bg-emerald-600 text-white disabled:opacity-40 hover:bg-emerald-700 transition-colors shrink-0"
             >
-              ⚽ Add
+              {savingGoal ? <Spinner size={12} /> : '⚽'} Add
             </button>
           </div>
 
@@ -207,9 +208,9 @@ function TeamEventsPanel({ teamId, teamName, players, matchId, tournamentId, eve
             <button
               onClick={addCard}
               disabled={!cardPlayer || savingCard}
-              className="text-xs font-medium px-2 py-1 rounded-md bg-amber-500 text-white disabled:opacity-40 hover:bg-amber-600 transition-colors shrink-0"
+              className="flex items-center justify-center gap-1 text-xs font-medium px-2 py-1 rounded-md bg-amber-500 text-white disabled:opacity-40 hover:bg-amber-600 transition-colors shrink-0"
             >
-              Add
+              {savingCard && <Spinner size={12} />} Add
             </button>
           </div>
         </>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { useRouter } from 'next/navigation'
 import { Plus, X, Shuffle, Trophy } from 'lucide-react'
 import { advanceBrackets, getQualificationMap } from '@/lib/bracket-engine'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
 interface Props { tournament: any }
@@ -27,6 +28,7 @@ export function GroupsAdmin({ tournament }: Props) {
   const [assigningGroup, setAssigningGroup] = useState<string | null>(null)
   const [selectedTeam, setSelectedTeam] = useState<Record<string, string>>({})
   const [removing, setRemoving] = useState<string | null>(null)
+  const [distributing, setDistributing] = useState(false)
 
   const groups = tournament.groups ?? []
   const allTeams = tournament.teams ?? []
@@ -96,6 +98,7 @@ export function GroupsAdmin({ tournament }: Props) {
       return
     }
 
+    setDistributing(true)
     const supabase = createClient()
     const shuffled = [...unassignedTeams].sort(() => Math.random() - 0.5)
     const inserts: any[] = []
@@ -116,6 +119,7 @@ export function GroupsAdmin({ tournament }: Props) {
       toast.success(`${inserts.length} teams distributed across groups`)
       router.refresh()
     }
+    setDistributing(false)
   }
 
   async function generateFixtures() {
@@ -278,7 +282,7 @@ export function GroupsAdmin({ tournament }: Props) {
         </div>
         <div className="flex gap-2">
           {unassignedTeams.length > 0 && (
-            <Button variant="secondary" size="sm" onClick={autoDistribute}>
+            <Button variant="secondary" size="sm" onClick={autoDistribute} loading={distributing}>
               <Shuffle size={14} />
               Auto-distribute
             </Button>
@@ -402,9 +406,12 @@ export function GroupsAdmin({ tournament }: Props) {
                             onClick={() => removeTeam(gt.id)}
                             disabled={removing === gt.id || gt.played > 0}
                             title={gt.played > 0 ? 'Cannot remove — team has played matches' : 'Remove from group'}
-                            className="opacity-0 group-hover/row:opacity-100 text-gray-300 hover:text-red-500 disabled:opacity-20 disabled:cursor-not-allowed transition-all"
+                            className={cn(
+                              'text-gray-300 hover:text-red-500 disabled:opacity-20 disabled:cursor-not-allowed transition-all',
+                              removing === gt.id ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100'
+                            )}
                           >
-                            <X size={14} />
+                            {removing === gt.id ? <Spinner size={14} /> : <X size={14} />}
                           </button>
                         </td>
                       </tr>

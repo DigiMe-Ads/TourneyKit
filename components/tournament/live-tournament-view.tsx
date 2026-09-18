@@ -9,6 +9,7 @@ import { PublicFixtures } from './public-fixtures'
 import { PublicBrackets } from './public-brackets'
 import { PublicStats } from './public-stats'
 import { getQualificationMap } from '@/lib/bracket-engine'
+import { getTournamentTheme } from '@/lib/tournament-themes'
 import { cn } from '@/lib/utils'
 import { Globe, Lock, Calendar } from 'lucide-react'
 
@@ -80,6 +81,7 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
   }
 
   const qualMap = getQualificationMap(tournament.brackets ?? [])
+  const theme = getTournamentTheme(tournament.theme)
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
@@ -87,16 +89,24 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
       {/* Header */}
       <div className="mb-8">
         <div className="flex flex-wrap items-center gap-3 mb-2">
+          {tournament.logo_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={tournament.logo_url}
+              alt={`${tournament.name} logo`}
+              className="w-10 h-10 rounded-lg object-contain border border-gray-100 bg-white shrink-0"
+            />
+          )}
           <h1 className="text-3xl font-bold text-gray-900">{tournament.name}</h1>
           <Badge variant={statusVariant[tournament.status] ?? 'default'}>{tournament.status}</Badge>
           <span className="flex items-center gap-1 text-xs text-gray-400">
             {tournament.is_public ? <><Globe size={12} /> Public</> : <><Lock size={12} /> Private</>}
           </span>
           {live && (
-            <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+            <span className={cn('flex items-center gap-1.5 text-xs font-medium', theme.text)}>
               <span className="relative flex w-2 h-2">
-                <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
-                <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500" />
+                <span className={cn('absolute inline-flex w-full h-full rounded-full opacity-75 animate-ping', theme.dotPing)} />
+                <span className={cn('relative inline-flex w-2 h-2 rounded-full', theme.dot)} />
               </span>
               Live
             </span>
@@ -153,12 +163,13 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
                             quals.length > 0 && `border-l-2 ${quals[0].theme.border}`
                           )}>
                             <td className="py-2.5 flex items-center gap-2">
-                              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                                i === 0 ? 'bg-emerald-100 text-emerald-700' :
+                              <span className={cn(
+                                'w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold',
+                                i === 0 ? theme.badge :
                                 i === 1 ? 'bg-blue-100 text-blue-700' :
                                 i === groupTeams.length - 1 ? 'bg-red-100 text-red-500' :
                                 'bg-gray-100 text-gray-500'
-                              }`}>{i + 1}</span>
+                              )}>{i + 1}</span>
                               <span className="font-medium text-gray-800">{gt.teams?.name}</span>
                               {quals.map(q => (
                                 <span key={q.name} className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0', q.theme.badge)}>

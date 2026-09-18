@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Plus, X, Goal, Square } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { computePlayerStats, topScorers, topAssists, disciplineList } from '@/lib/stats-engine'
 
 interface Props { tournament: any }
@@ -73,7 +74,7 @@ function TeamRoster({ team, players, tournamentId, onRefresh }: {
                 disabled={removing === p.id}
                 className="text-gray-300 hover:text-red-500 disabled:opacity-30 transition-colors shrink-0"
               >
-                <X size={14} />
+                {removing === p.id ? <Spinner size={14} /> : <X size={14} />}
               </button>
             </li>
           ))}
