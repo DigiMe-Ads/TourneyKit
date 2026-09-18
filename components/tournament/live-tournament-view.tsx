@@ -9,7 +9,7 @@ import { PublicFixtures } from './public-fixtures'
 import { PublicBrackets } from './public-brackets'
 import { PublicStats } from './public-stats'
 import { getQualificationMap } from '@/lib/bracket-engine'
-import { getTournamentTheme } from '@/lib/tournament-themes'
+import { resolveThemeId } from '@/lib/tournament-themes'
 import { cn } from '@/lib/utils'
 import { Globe, Lock, Calendar } from 'lucide-react'
 
@@ -81,32 +81,33 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
   }
 
   const qualMap = getQualificationMap(tournament.brackets ?? [])
-  const theme = getTournamentTheme(tournament.theme)
+  const themeId = resolveThemeId(tournament.theme)
 
   return (
+    <div className="tk-page flex-1" data-tk-theme={themeId}>
     <div className="max-w-5xl mx-auto px-4 py-10">
 
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex flex-wrap items-center gap-3 mb-2">
+      <div className="tk-header mb-8">
+        <div className="tk-header-row flex flex-wrap items-center gap-3 mb-2">
           {tournament.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={tournament.logo_url}
               alt={`${tournament.name} logo`}
-              className="w-10 h-10 rounded-lg object-contain border border-gray-100 bg-white shrink-0"
+              className="w-12 h-12 rounded-lg object-contain border border-gray-100 bg-white shrink-0"
             />
           )}
-          <h1 className="text-3xl font-bold text-gray-900">{tournament.name}</h1>
+          <h1 className="tk-title text-3xl font-bold text-gray-900">{tournament.name}</h1>
           <Badge variant={statusVariant[tournament.status] ?? 'default'}>{tournament.status}</Badge>
           <span className="flex items-center gap-1 text-xs text-gray-400">
             {tournament.is_public ? <><Globe size={12} /> Public</> : <><Lock size={12} /> Private</>}
           </span>
           {live && (
-            <span className={cn('flex items-center gap-1.5 text-xs font-medium', theme.text)}>
+            <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
               <span className="relative flex w-2 h-2">
-                <span className={cn('absolute inline-flex w-full h-full rounded-full opacity-75 animate-ping', theme.dotPing)} />
-                <span className={cn('relative inline-flex w-2 h-2 rounded-full', theme.dot)} />
+                <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+                <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500" />
               </span>
               Live
             </span>
@@ -116,7 +117,7 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
           <p className="text-gray-500 mb-3">{tournament.description}</p>
         )}
         {tournament.start_date && (
-          <div className="flex items-center gap-1.5 text-sm text-gray-400">
+          <div className="tk-header-meta flex items-center gap-1.5 text-sm text-gray-400">
             <Calendar size={14} />
             {new Date(tournament.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
           </div>
@@ -165,7 +166,7 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
                             <td className="py-2.5 flex items-center gap-2">
                               <span className={cn(
                                 'w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold',
-                                i === 0 ? theme.badge :
+                                i === 0 ? 'bg-emerald-100 text-emerald-700' :
                                 i === 1 ? 'bg-blue-100 text-blue-700' :
                                 i === groupTeams.length - 1 ? 'bg-red-100 text-red-500' :
                                 'bg-gray-100 text-gray-500'
@@ -223,6 +224,7 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
           </TabsContent>
         )}
       </Tabs>
+    </div>
     </div>
   )
 }

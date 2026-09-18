@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Geist } from 'next/font/google'
 import { Toaster } from 'sonner'
+import { tournamentFontVariables } from '@/lib/fonts'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className={`${geist.variable} bg-white text-gray-900 antialiased`}>
+      <body className={`${geist.variable} ${tournamentFontVariables} bg-white text-gray-900 antialiased`}>
         {children}
         <Toaster richColors position="top-right" />
       </body>

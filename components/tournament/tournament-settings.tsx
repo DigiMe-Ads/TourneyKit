@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
-import { TOURNAMENT_THEMES, DEFAULT_TOURNAMENT_THEME, type TournamentThemeId } from '@/lib/tournament-themes'
+import { TOURNAMENT_THEMES, TOURNAMENT_THEME_IDS, resolveThemeId, type TournamentThemeId } from '@/lib/tournament-themes'
+import { ThemePreview } from './theme-preview'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -35,7 +36,7 @@ export function TournamentSettings({ tournament }: Props) {
   const [status, setStatus] = useState(tournament.status)
   const [savingStatus, setSavingStatus] = useState<string | null>(null)
 
-  const [theme, setTheme] = useState<TournamentThemeId>((tournament.theme as TournamentThemeId) ?? DEFAULT_TOURNAMENT_THEME)
+  const [theme, setTheme] = useState<TournamentThemeId>(resolveThemeId(tournament.theme))
   const [savingTheme, setSavingTheme] = useState<TournamentThemeId | null>(null)
 
   const [logoUrl, setLogoUrl] = useState(tournament.logo_url ?? null)
@@ -239,9 +240,12 @@ export function TournamentSettings({ tournament }: Props) {
 
           {/* Theme */}
           <div>
-            <p className="text-sm font-medium text-gray-700 mb-2">Color theme</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(Object.keys(TOURNAMENT_THEMES) as TournamentThemeId[]).map(id => {
+            <p className="text-sm font-medium text-gray-700 mb-1">Theme</p>
+            <p className="text-xs text-gray-400 mb-3">
+              Changes the fonts, background and card style of your public link — not just the accent color.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {TOURNAMENT_THEME_IDS.map(id => {
                 const t = TOURNAMENT_THEMES[id]
                 const isActive = theme === id
                 const isSaving = savingTheme === id
@@ -252,26 +256,37 @@ export function TournamentSettings({ tournament }: Props) {
                     onClick={() => updateTheme(id)}
                     disabled={savingTheme !== null}
                     className={cn(
-                      'flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-colors',
-                      isActive ? 'border-gray-900' : 'border-gray-200 hover:border-gray-300',
-                      savingTheme !== null && 'opacity-60 cursor-not-allowed'
+                      'group relative flex flex-col rounded-xl border-2 overflow-hidden text-left transition-colors',
+                      isActive ? 'border-emerald-500' : 'border-gray-200 hover:border-gray-300',
+                      savingTheme !== null && 'cursor-not-allowed',
+                      savingTheme !== null && !isSaving && 'opacity-50'
                     )}
                   >
-                    <span
-                      className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center"
-                      style={{ backgroundColor: t.swatch }}
-                    >
-                      {isSaving ? (
-                        <Spinner size={12} className="text-white" />
-                      ) : isActive ? (
-                        <Check size={12} className="text-white" />
-                      ) : null}
-                    </span>
-                    <span className="text-sm font-medium text-gray-800">{t.label}</span>
+                    <div className="relative">
+                      <ThemePreview themeId={id} />
+                      {isSaving && (
+                        <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+                          <Spinner size={18} className="text-gray-600" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-start gap-2 px-2.5 py-2 border-t border-gray-100 bg-white">
+                      <span className={cn(
+                        'w-4 h-4 rounded-full border-2 mt-px shrink-0 flex items-center justify-center',
+                        isActive ? 'border-emerald-600 bg-emerald-600' : 'border-gray-300'
+                      )}>
+                        {isActive && <Check size={10} className="text-white" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-gray-900">{t.label}</span>
+                        <span className="block text-xs text-gray-500">{t.tagline}</span>
+                      </span>
+                    </div>
                   </button>
                 )
               })}
             </div>
+            <p className="text-xs text-gray-400 mt-2">{TOURNAMENT_THEMES[theme].description}</p>
           </div>
         </div>
       </Card>
