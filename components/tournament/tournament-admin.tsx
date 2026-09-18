@@ -5,6 +5,7 @@ import { GroupsAdmin } from './groups-admin'
 import { FixturesAdmin } from './fixtures-admin'
 import { BracketsAdmin } from './brackets-admin'
 import { StatsAdmin } from './stats-admin'
+import { TournamentSettings } from './tournament-settings'
 
 interface Props {
   tournament: any
@@ -20,6 +21,7 @@ export function TournamentAdmin({ tournament }: Props) {
         {tournament.player_stats_enabled && (
           <TabsTrigger value="stats">Stats</TabsTrigger>
         )}
+        <TabsTrigger value="settings">Settings</TabsTrigger>
       </TabsList>
       <TabsContent value="groups">
         <GroupsAdmin tournament={tournament} />
@@ -35,6 +37,9 @@ export function TournamentAdmin({ tournament }: Props) {
           <StatsAdmin tournament={tournament} />
         </TabsContent>
       )}
+      <TabsContent value="settings">
+        <TournamentSettings tournament={tournament} />
+      </TabsContent>
     </Tabs>
   )
 }
