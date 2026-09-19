@@ -2,16 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import { PublicFixtures } from './public-fixtures'
 import { PublicBrackets } from './public-brackets'
 import { PublicStats } from './public-stats'
+import { Crest } from './crest'
 import { getQualificationMap } from '@/lib/bracket-engine'
 import { resolveThemeId } from '@/lib/tournament-themes'
-import { cn } from '@/lib/utils'
-import { Globe, Lock, Calendar } from 'lucide-react'
+import { Lock, Calendar } from 'lucide-react'
 
 interface Props { tournament: any }
 
@@ -31,9 +28,12 @@ const TOURNAMENT_SELECT = `
 // this tournament means the page's data is stale and should be refetched.
 const WATCHED_TABLES = ['tournaments', 'groups', 'group_teams', 'teams', 'brackets', 'matches', 'bracket_slots', 'players', 'match_events']
 
+type QualMap = ReturnType<typeof getQualificationMap>
+
 export function LiveTournamentView({ tournament: initialTournament }: Props) {
   const [tournament, setTournament] = useState(initialTournament)
   const [live, setLive] = useState(false)
+  const [tab, setTab] = useState('groups')
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const refetch = useCallback(async () => {
@@ -76,135 +76,83 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
     }
   }, [initialTournament.id, refetch])
 
-  const statusVariant: Record<string, 'warning' | 'success' | 'info'> = {
-    draft: 'warning', active: 'success', completed: 'info',
-  }
-
   const qualMap = getQualificationMap(tournament.brackets ?? [])
   const themeId = resolveThemeId(tournament.theme)
+  const startDate = tournament.start_date
+    ? new Date(tournament.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null
+
+  const tabs = [
+    { value: 'groups', label: 'Standings' },
+    { value: 'fixtures', label: 'Fixtures' },
+    { value: 'brackets', label: 'Brackets' },
+    ...(tournament.player_stats_enabled ? [{ value: 'stats', label: 'Stats' }] : []),
+  ]
 
   return (
-    <div className="tk-page flex-1" data-tk-theme={themeId}>
-    <div className="max-w-5xl mx-auto px-4 py-10">
+    <div className="tk flex-1" data-tk-theme={themeId}>
+      <div className="tk-art" aria-hidden="true" />
+      <div className="tk-shell">
 
-      {/* Header */}
-      <div className="tk-header mb-8">
-        <div className="tk-header-row flex flex-wrap items-center gap-3 mb-2">
-          {tournament.logo_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={tournament.logo_url}
-              alt={`${tournament.name} logo`}
-              className="w-12 h-12 rounded-lg object-contain border border-gray-100 bg-white shrink-0"
-            />
-          )}
-          <h1 className="tk-title text-3xl font-bold text-gray-900">{tournament.name}</h1>
-          <Badge variant={statusVariant[tournament.status] ?? 'default'}>{tournament.status}</Badge>
-          <span className="flex items-center gap-1 text-xs text-gray-400">
-            {tournament.is_public ? <><Globe size={12} /> Public</> : <><Lock size={12} /> Private</>}
-          </span>
-          {live && (
-            <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-              <span className="relative flex w-2 h-2">
-                <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
-                <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500" />
-              </span>
-              Live
-            </span>
-          )}
-        </div>
-        {tournament.description && (
-          <p className="text-gray-500 mb-3">{tournament.description}</p>
-        )}
-        {tournament.start_date && (
-          <div className="tk-header-meta flex items-center gap-1.5 text-sm text-gray-400">
-            <Calendar size={14} />
-            {new Date(tournament.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+        <header className="tk-hero">
+          <div className="tk-hero-top">
+            {tournament.logo_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={tournament.logo_url} alt={`${tournament.name} logo`} className="tk-logo" />
+            )}
+            <div className="tk-meta">
+              <span className="tk-status" data-status={tournament.status}>{tournament.status}</span>
+              {live && (
+                <span className="tk-live">
+                  <span className="tk-live-dot" />
+                  Live
+                </span>
+              )}
+              {!tournament.is_public && <span className="tk-meta-item"><Lock size={12} /> Private</span>}
+            </div>
           </div>
+          <h1 className="tk-title" data-text={tournament.name}>
+            <span>{tournament.name}</span>
+          </h1>
+          {tournament.description && <p className="tk-desc">{tournament.description}</p>}
+          {startDate && (
+            <p className="tk-date"><Calendar size={14} /> {startDate}</p>
+          )}
+        </header>
+
+        <nav className="tk-tabs" role="tablist">
+          {tabs.map(t => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              data-active={tab === t.value || undefined}
+              onClick={() => setTab(t.value)}
+              className="tk-tab"
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {tab === 'groups' && (
+          (tournament.groups ?? []).length === 0 ? (
+            <div className="tk-empty">Groups haven&apos;t been drawn yet.</div>
+          ) : (
+            <div className="tk-groups">
+              {(tournament.groups ?? []).map((group: any) => (
+                <GroupStandings key={group.id} group={group} qualMap={qualMap} />
+              ))}
+            </div>
+          )
         )}
-      </div>
 
-      <Tabs defaultValue="groups">
-        <TabsList className="mb-6 flex-wrap h-auto">
-          <TabsTrigger value="groups">Groups</TabsTrigger>
-          <TabsTrigger value="fixtures">Fixtures</TabsTrigger>
-          <TabsTrigger value="brackets">Brackets</TabsTrigger>
-          {tournament.player_stats_enabled && <TabsTrigger value="stats">Stats</TabsTrigger>}
-        </TabsList>
-
-        {/* Groups tab */}
-        <TabsContent value="groups">
-          <div className="grid md:grid-cols-2 gap-4">
-            {(tournament.groups ?? []).map((group: any) => {
-              const groupTeams = (group.group_teams ?? [])
-                .slice()
-                .sort((a: any, b: any) => b.points - a.points || b.goal_difference - a.goal_difference)
-              return (
-                <Card key={group.id}>
-                  <h3 className="font-semibold text-gray-900 mb-4">{group.name}</h3>
-                  {groupTeams.length > 0 ? (
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="text-xs text-gray-400 border-b border-gray-100">
-                          <th className="text-left pb-2 font-medium">Team</th>
-                          <th className="text-center pb-2 font-medium w-8">P</th>
-                          <th className="text-center pb-2 font-medium w-8">W</th>
-                          <th className="text-center pb-2 font-medium w-8">D</th>
-                          <th className="text-center pb-2 font-medium w-8">L</th>
-                          <th className="text-center pb-2 font-medium w-10">GD</th>
-                          <th className="text-center pb-2 font-medium w-10">Pts</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {groupTeams.map((gt: any, i: number) => {
-                          const quals = qualMap.get(i + 1) ?? []
-                          return (
-                          <tr key={gt.id} className={cn(
-                            'border-b border-gray-50 last:border-0',
-                            quals.length > 0 && `border-l-2 ${quals[0].theme.border}`
-                          )}>
-                            <td className="py-2.5 flex items-center gap-2">
-                              <span className={cn(
-                                'w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold',
-                                i === 0 ? 'bg-emerald-100 text-emerald-700' :
-                                i === 1 ? 'bg-blue-100 text-blue-700' :
-                                i === groupTeams.length - 1 ? 'bg-red-100 text-red-500' :
-                                'bg-gray-100 text-gray-500'
-                              )}>{i + 1}</span>
-                              <span className="font-medium text-gray-800">{gt.teams?.name}</span>
-                              {quals.map(q => (
-                                <span key={q.name} className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0', q.theme.badge)}>
-                                  → {q.name}
-                                </span>
-                              ))}
-                            </td>
-                            <td className="text-center py-2.5 text-gray-500">{gt.played}</td>
-                            <td className="text-center py-2.5 text-gray-500">{gt.won}</td>
-                            <td className="text-center py-2.5 text-gray-500">{gt.drawn}</td>
-                            <td className="text-center py-2.5 text-gray-500">{gt.lost}</td>
-                            <td className="text-center py-2.5 text-gray-500">{gt.goal_difference >= 0 ? `+${gt.goal_difference}` : gt.goal_difference}</td>
-                            <td className="text-center py-2.5 font-bold text-gray-900">{gt.points}</td>
-                          </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <p className="text-sm text-gray-400">No teams yet.</p>
-                  )}
-                </Card>
-              )
-            })}
-          </div>
-        </TabsContent>
-
-        {/* Fixtures tab */}
-        <TabsContent value="fixtures">
+        {tab === 'fixtures' && (
           <PublicFixtures groups={tournament.groups ?? []} matches={tournament.matches ?? []} />
-        </TabsContent>
+        )}
 
-        {/* Brackets tab */}
-        <TabsContent value="brackets">
+        {tab === 'brackets' && (
           <PublicBrackets
             brackets={tournament.brackets ?? []}
             matches={tournament.matches ?? []}
@@ -212,19 +160,93 @@ export function LiveTournamentView({ tournament: initialTournament }: Props) {
             slots={tournament.bracket_slots ?? []}
             teams={tournament.teams ?? []}
           />
-        </TabsContent>
-
-        {tournament.player_stats_enabled && (
-          <TabsContent value="stats">
-            <PublicStats
-              players={tournament.players ?? []}
-              events={tournament.match_events ?? []}
-              teams={tournament.teams ?? []}
-            />
-          </TabsContent>
         )}
-      </Tabs>
+
+        {tab === 'stats' && tournament.player_stats_enabled && (
+          <PublicStats
+            players={tournament.players ?? []}
+            events={tournament.match_events ?? []}
+            teams={tournament.teams ?? []}
+          />
+        )}
+      </div>
     </div>
-    </div>
+  )
+}
+
+export function GroupStandings({ group, qualMap }: { group: any; qualMap: QualMap }) {
+  const rows = (group.group_teams ?? [])
+    .slice()
+    .sort((a: any, b: any) => b.points - a.points || b.goal_difference - a.goal_difference)
+
+  return (
+    <section className="tk-group">
+      <header className="tk-group-head">
+        <h3 className="tk-group-name">{group.name}</h3>
+        <span className="tk-group-rule" aria-hidden="true" />
+      </header>
+      {rows.length > 0 ? (
+        <div className="tk-table-wrap">
+          <table className="tk-table">
+            <thead>
+              <tr>
+                <th className="tk-c-pos">Pos</th>
+                <th className="tk-c-team">Team</th>
+                <th className="tk-c-num">P</th>
+                <th className="tk-c-num tk-c-split">W</th>
+                <th className="tk-c-num tk-c-split">D</th>
+                <th className="tk-c-num tk-c-split">L</th>
+                <th className="tk-c-wld">W-L-D</th>
+                <th className="tk-c-num">GD</th>
+                <th className="tk-c-pts">Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((gt: any, i: number) => {
+                const quals = qualMap.get(i + 1) ?? []
+                // With no brackets feeding from the groups, light up the top two instead.
+                const zone = quals.length > 0 || (qualMap.size === 0 && i < 2) ? 'up' : 'out'
+                const gd = gt.goal_difference
+                return (
+                  <tr
+                    key={gt.id}
+                    className="tk-row"
+                    data-zone={zone}
+                    data-rank={i + 1}
+                    style={quals[0] ? ({ '--tk-q': quals[0].theme.line } as React.CSSProperties) : undefined}
+                  >
+                    <td className="tk-c-pos"><span className="tk-pos">{i + 1}</span></td>
+                    <td className="tk-c-team">
+                      <span className="tk-team">
+                        <Crest name={gt.teams?.name} />
+                        <span className="tk-team-name">{gt.teams?.name}</span>
+                        {quals.map(q => (
+                          <span
+                            key={q.name}
+                            className="tk-qual"
+                            style={{ '--tk-q': q.theme.line } as React.CSSProperties}
+                          >
+                            {q.name}
+                          </span>
+                        ))}
+                      </span>
+                    </td>
+                    <td className="tk-c-num">{gt.played}</td>
+                    <td className="tk-c-num tk-c-split">{gt.won}</td>
+                    <td className="tk-c-num tk-c-split">{gt.drawn}</td>
+                    <td className="tk-c-num tk-c-split">{gt.lost}</td>
+                    <td className="tk-c-wld">{gt.won} - {gt.lost} - {gt.drawn}</td>
+                    <td className="tk-c-num">{gd > 0 ? `+${gd}` : gd}</td>
+                    <td className="tk-c-pts">{gt.points}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="tk-empty tk-empty-sm">No teams yet.</p>
+      )}
+    </section>
   )
 }

@@ -1,5 +1,4 @@
-import { Card } from '@/components/ui/card'
-import { Goal, Square } from 'lucide-react'
+import { Goal, Square, Footprints } from 'lucide-react'
 import { computePlayerStats, topScorers, topAssists, disciplineList } from '@/lib/stats-engine'
 
 interface Props {
@@ -8,67 +7,71 @@ interface Props {
   teams: any[]
 }
 
+interface BoardRow {
+  id: string
+  name: string
+  team: string
+  value: React.ReactNode
+}
+
+function Board({ title, icon, rows, empty }: {
+  title: string
+  icon: React.ReactNode
+  rows: BoardRow[]
+  empty: string
+}) {
+  return (
+    <section className="tk-board">
+      <header className="tk-group-head">
+        <h3 className="tk-group-name"><span className="tk-board-icon">{icon}</span>{title}</h3>
+        <span className="tk-group-rule" aria-hidden="true" />
+      </header>
+      {rows.length > 0 ? (
+        <ol className="tk-board-list">
+          {rows.map((r, i) => (
+            <li key={r.id} className="tk-board-row" data-rank={i + 1}>
+              <span className="tk-pos">{i + 1}</span>
+              <span className="tk-board-who">
+                <span className="tk-board-name">{r.name}</span>
+                <span className="tk-board-team">{r.team}</span>
+              </span>
+              <span className="tk-board-val">{r.value}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="tk-empty tk-empty-sm">{empty}</p>
+      )}
+    </section>
+  )
+}
+
 export function PublicStats({ players, events, teams }: Props) {
   const stats = computePlayerStats(players, events, teams)
-  const scorers = topScorers(stats)
-  const assists = topAssists(stats)
-  const discipline = disciplineList(stats)
 
   if (stats.length === 0) {
-    return (
-      <div className="text-center py-16 text-gray-400">
-        Stats will appear here once match events are recorded.
-      </div>
-    )
+    return <div className="tk-empty">Stats will appear here once match events are recorded.</div>
   }
 
+  const scorers = topScorers(stats).map(s => ({ id: s.playerId, name: s.name, team: s.teamName, value: s.goals }))
+  const assists = topAssists(stats).map(s => ({ id: s.playerId, name: s.name, team: s.teamName, value: s.assists }))
+  const discipline = disciplineList(stats).map(s => ({
+    id: s.playerId,
+    name: s.name,
+    team: s.teamName,
+    value: (
+      <span className="tk-cards">
+        {s.yellowCards > 0 && <span className="tk-card-y">{s.yellowCards}</span>}
+        {s.redCards > 0 && <span className="tk-card-r">{s.redCards}</span>}
+      </span>
+    ),
+  }))
+
   return (
-    <div className="grid md:grid-cols-3 gap-4">
-      <Card>
-        <h3 className="flex items-center gap-1.5 font-semibold text-gray-900 mb-3"><Goal size={16} className="text-emerald-600" /> Top scorers</h3>
-        {scorers.length > 0 ? (
-          <ul className="flex flex-col gap-1.5 text-sm">
-            {scorers.map((s, i) => (
-              <li key={s.playerId} className="flex items-center justify-between">
-                <span className="truncate"><span className="text-gray-400 mr-1.5">{i + 1}.</span>{s.name} <span className="text-gray-400">({s.teamName})</span></span>
-                <span className="font-semibold shrink-0">{s.goals}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-gray-400">No goals recorded yet.</p>}
-      </Card>
-
-      <Card>
-        <h3 className="font-semibold text-gray-900 mb-3">Top assists</h3>
-        {assists.length > 0 ? (
-          <ul className="flex flex-col gap-1.5 text-sm">
-            {assists.map((s, i) => (
-              <li key={s.playerId} className="flex items-center justify-between">
-                <span className="truncate"><span className="text-gray-400 mr-1.5">{i + 1}.</span>{s.name} <span className="text-gray-400">({s.teamName})</span></span>
-                <span className="font-semibold shrink-0">{s.assists}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-gray-400">No assists recorded yet.</p>}
-      </Card>
-
-      <Card>
-        <h3 className="flex items-center gap-1.5 font-semibold text-gray-900 mb-3"><Square size={14} className="text-amber-500 fill-amber-500" /> Discipline</h3>
-        {discipline.length > 0 ? (
-          <ul className="flex flex-col gap-1.5 text-sm">
-            {discipline.map(s => (
-              <li key={s.playerId} className="flex items-center justify-between">
-                <span className="truncate">{s.name} <span className="text-gray-400">({s.teamName})</span></span>
-                <span className="font-mono text-xs shrink-0">
-                  {s.yellowCards > 0 && <span className="text-amber-600">{s.yellowCards}Y</span>}
-                  {s.yellowCards > 0 && s.redCards > 0 && ' '}
-                  {s.redCards > 0 && <span className="text-red-600">{s.redCards}R</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-gray-400">No cards recorded yet.</p>}
-      </Card>
+    <div className="tk-boards">
+      <Board title="Top scorers" icon={<Goal size={16} />} rows={scorers} empty="No goals recorded yet." />
+      <Board title="Top assists" icon={<Footprints size={16} />} rows={assists} empty="No assists recorded yet." />
+      <Board title="Discipline" icon={<Square size={14} />} rows={discipline} empty="No cards recorded yet." />
     </div>
   )
 }

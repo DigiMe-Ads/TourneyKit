@@ -3,6 +3,7 @@ import { Geist } from 'next/font/google'
 import { Toaster } from 'sonner'
 import { tournamentFontVariables } from '@/lib/fonts'
 import './globals.css'
+import './tournament-themes.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 

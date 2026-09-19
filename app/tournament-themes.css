@@ -1,0 +1,1181 @@
+/*
+ * ── Public tournament themes ──────────────────────────────────────────────
+ * Styles for the public /t/[slug] view (and the picker's mini previews).
+ * The markup uses semantic .tk-* hooks; each [data-tk-theme] below gives those
+ * hooks its own layout, shapes, type and page art — the themes are meant to look
+ * like different products, not recolours.
+ *
+ * Structure: shared tokens + neutral base → one section per theme → bracket-tree
+ * overrides (BracketTree is shared with the admin, so it keeps Tailwind classes
+ * and gets re-skinned here) → mini preview sizing.
+ *
+ * Theme ids predate the designs: classic = Broadcast, midnight = Arena,
+ * editorial = Noir, volt = Volt, playful = Rally.
+ */
+
+/* ── Shared tokens ─────────────────────────────────────────────────────── */
+[data-tk-theme] {
+  --tk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --tk-grain-o: 0.12;
+  --tk-font-body: var(--font-geist-sans), system-ui, sans-serif;
+  --tk-font-head: var(--tk-font-body);
+  --tk-card: #ffffff;
+  --tk-card-text: #111827;
+  --tk-card-muted: #9ca3af;
+  --tk-card-line: #e5e7eb;
+  --tk-win-bg: #ecfdf5;
+  --tk-win-text: #064e3b;
+  --tk-radius: 0.75rem;
+}
+
+/* ── Neutral base (every theme builds on this) ─────────────────────────── */
+.tk {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--tk-page);
+  color: var(--tk-text);
+  font-family: var(--tk-font-body);
+}
+.tk-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--tk-art, none);
+}
+.tk-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--tk-grain);
+  opacity: var(--tk-grain-o);
+  mix-blend-mode: overlay;
+}
+.tk-shell {
+  position: relative;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 4rem;
+}
+
+/* Hero */
+.tk-hero { margin-bottom: 2rem; }
+.tk-hero-top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.tk-logo { width: 3.25rem; height: 3.25rem; object-fit: contain; flex-shrink: 0; }
+.tk-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; }
+.tk-meta-item { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--tk-muted); }
+.tk-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+.tk-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.6875rem;
+  color: var(--tk-accent);
+}
+.tk-live-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 0 0 currentColor;
+  animation: tk-pulse 1.6s ease-out infinite;
+}
+@keyframes tk-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent); }
+  100% { box-shadow: 0 0 0 0.5rem transparent; }
+}
+.tk-title {
+  margin: 0;
+  font-family: var(--tk-font-head);
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.tk-desc { margin: 0.9rem 0 0; max-width: 42rem; color: var(--tk-muted); line-height: 1.55; }
+.tk-date { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--tk-muted); }
+
+/* Tabs */
+.tk-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.75rem; }
+.tk-tab {
+  font: inherit;
+  font-family: var(--tk-font-head);
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  background: transparent;
+  color: var(--tk-muted);
+  border: 0;
+  transition: background-color 0.15s, color 0.15s;
+}
+.tk-tab:hover { color: var(--tk-text); }
+.tk-tab[data-active] { color: var(--tk-text); }
+
+/* Section heads (groups, fixtures, stats) */
+.tk-group-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.tk-group-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-family: var(--tk-font-head);
+  font-size: 1.125rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.tk-group-rule { flex: 1; height: 1px; background: var(--tk-line); }
+
+/* Standings */
+.tk-groups { display: grid; gap: 2rem 1.5rem; }
+@media (min-width: 768px) { .tk-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tk-table-wrap { overflow-x: auto; }
+.tk-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+.tk-table th {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tk-muted);
+  padding: 0 0.25rem 0.5rem;
+  text-align: center;
+}
+.tk-table td { padding: 0.55rem 0.25rem; text-align: center; font-variant-numeric: tabular-nums; }
+.tk-table th.tk-c-team, .tk-table td.tk-c-team { text-align: left; }
+.tk-c-pos { width: 2.5rem; }
+.tk-c-num { width: 2.25rem; }
+.tk-c-pts { width: 3rem; font-weight: 800; }
+.tk-c-wld { display: none; }
+.tk-pos { font-weight: 700; }
+.tk-team { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.tk-team-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-qual {
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  color: var(--tk-text);
+  background: color-mix(in srgb, var(--tk-q) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tk-q) 70%, transparent);
+}
+.tk-crest {
+  --tk-crest-bg: hsl(var(--tk-crest-h) 65% 42%);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  background: var(--tk-crest-bg);
+  color: #fff;
+  font-family: var(--tk-font-head);
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+/* Fixtures */
+.tk-fixtures { display: flex; flex-direction: column; gap: 2rem; }
+.tk-toolbar { display: flex; justify-content: flex-end; margin-bottom: -1rem; }
+.tk-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+  color: var(--tk-muted);
+  background: transparent;
+  border: 1px solid var(--tk-line);
+  border-radius: 999px;
+}
+.tk-chip-btn[data-active] { color: var(--tk-accent); border-color: var(--tk-accent); }
+.tk-fx-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.tk-fx {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    'when when when'
+    'home mid away'
+    'info info info';
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.4rem;
+  padding: 0.85rem 1rem;
+}
+.tk-fx-when { grid-area: when; display: flex; justify-content: center; align-items: baseline; gap: 0.4rem; font-size: 0.75rem; color: var(--tk-muted); }
+.tk-fx-month { margin-left: 0.25em; }
+.tk-fx-when .tk-fx-time { display: none; }
+.tk-fx-side { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.tk-fx-home { grid-area: home; justify-content: flex-end; text-align: right; }
+.tk-fx-away { grid-area: away; justify-content: flex-start; }
+.tk-fx-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-fx-mid { grid-area: mid; display: flex; align-items: center; justify-content: center; gap: 0.4rem; font-variant-numeric: tabular-nums; }
+.tk-fx-score { font-weight: 800; font-size: 1.25rem; min-width: 1.5rem; text-align: center; }
+.tk-fx-sep { width: 0.5rem; height: 2px; background: currentColor; opacity: 0.4; }
+.tk-fx-ft { display: none; }
+.tk-fx-vs { color: var(--tk-muted); font-weight: 600; }
+.tk-fx-info { grid-area: info; display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.6875rem; color: var(--tk-muted); }
+.tk-fx-tag { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.tk-fx-venue { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+/* Brackets */
+.tk-brackets { display: flex; flex-direction: column; gap: 1.75rem; }
+.tk-bracket { overflow: hidden; }
+.tk-bracket-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.25rem; }
+.tk-bracket-name { margin: 0; font-family: var(--tk-font-head); font-size: 1.05rem; }
+.tk-bracket-body { padding: 1.25rem; }
+
+/* Stats */
+.tk-boards { display: grid; gap: 1.5rem; }
+@media (min-width: 768px) { .tk-boards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tk-board-icon { display: inline-flex; color: var(--tk-accent); }
+.tk-board-list { list-style: none; margin: 0; padding: 0; }
+.tk-board-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.25rem; border-bottom: 1px solid var(--tk-line); }
+.tk-board-row:last-child { border-bottom: 0; }
+.tk-board-row .tk-pos { width: 1.5rem; text-align: center; flex-shrink: 0; }
+.tk-board-who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.tk-board-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-board-team { font-size: 0.75rem; color: var(--tk-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-board-val { font-weight: 800; font-size: 1.125rem; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.tk-cards { display: inline-flex; gap: 0.3rem; }
+.tk-card-y, .tk-card-r {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.45rem;
+  border-radius: 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+.tk-card-y { background: #facc15; color: #422006; }
+.tk-card-r { background: #ef4444; color: #fff; }
+
+.tk-empty { padding: 4rem 1rem; text-align: center; color: var(--tk-muted); }
+.tk-empty-sm { padding: 0.5rem 0; text-align: left; font-size: 0.875rem; }
+
+
+/* ════════════════════════════════════════════════════════════════════════
+ * BROADCAST (id: classic) — TV league table.
+ * Deep navy → violet → magenta gradient with grain, heavy geometric type,
+ * big position numbers sitting outside one wide white table that fades out
+ * to the right.
+ * ════════════════════════════════════════════════════════════════════════ */
+[data-tk-theme='classic'] {
+  color-scheme: dark;
+  --tk-page: #070830;
+  --tk-art:
+    radial-gradient(ellipse 70% 50% at 100% 100%, rgb(37 99 235 / 0.55), transparent 70%),
+    radial-gradient(ellipse 80% 45% at 0% 100%, rgb(217 38 169 / 0.6), transparent 70%),
+    linear-gradient(180deg, #05061f 0%, #0b0d46 30%, #221a7d 62%, #5b1d9c 85%, #9d1f9a 100%);
+  --tk-grain-o: 0.18;
+  --tk-text: #ffffff;
+  --tk-muted: rgb(255 255 255 / 0.65);
+  --tk-line: rgb(255 255 255 / 0.2);
+  --tk-accent: #ff4fd8;
+  --tk-ink: #13134a;
+  --tk-font-body: var(--font-montserrat), system-ui, sans-serif;
+  --tk-font-head: var(--font-montserrat), system-ui, sans-serif;
+  --tk-card: #ffffff;
+  --tk-card-text: #13134a;
+  --tk-card-muted: #8a8ab0;
+  --tk-card-line: #e6e6f2;
+  --tk-win-bg: #f1e8ff;
+  --tk-win-text: #3b0a78;
+}
+[data-tk-theme='classic'] .tk-shell { padding-top: 3.5rem; }
+[data-tk-theme='classic'] .tk-title {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  font-size: clamp(2.5rem, 7vw, 4.75rem);
+  line-height: 0.95;
+}
+[data-tk-theme='classic'] .tk-status { background: #fff; color: var(--tk-ink); border-color: #fff; }
+[data-tk-theme='classic'] .tk-logo { background: #fff; border-radius: 0.75rem; padding: 0.35rem; }
+[data-tk-theme='classic'] .tk-desc { font-weight: 500; }
+
+[data-tk-theme='classic'] .tk-tabs { gap: 1.75rem; border-bottom: 1px solid var(--tk-line); }
+[data-tk-theme='classic'] .tk-tab {
+  padding: 0.75rem 0;
+  font-weight: 800;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+}
+[data-tk-theme='classic'] .tk-tab[data-active] { border-bottom-color: var(--tk-accent); }
+
+[data-tk-theme='classic'] .tk-groups { grid-template-columns: 1fr; gap: 2.5rem; }
+[data-tk-theme='classic'] .tk-group-name {
+  font-weight: 800;
+  font-size: 0.875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+[data-tk-theme='classic'] .tk-group-rule { display: none; }
+[data-tk-theme='classic'] .tk-table { border-spacing: 0; }
+[data-tk-theme='classic'] .tk-table th { color: #fff; font-weight: 800; letter-spacing: 0.14em; padding-bottom: 0.75rem; }
+[data-tk-theme='classic'] .tk-table th.tk-c-team { padding-left: 1rem; }
+[data-tk-theme='classic'] .tk-table td { padding: 0.8rem 0.35rem; background: #fff; color: var(--tk-ink); border-bottom: 1px solid #ececf5; font-weight: 600; }
+[data-tk-theme='classic'] .tk-table td.tk-c-team { padding-left: 1rem; }
+[data-tk-theme='classic'] .tk-table td.tk-c-pos { background: transparent; border-bottom-color: transparent; color: #fff; }
+[data-tk-theme='classic'] .tk-pos { font-size: 1.5rem; font-weight: 900; }
+[data-tk-theme='classic'] tbody tr:first-child td.tk-c-team { border-top-left-radius: 1rem; }
+[data-tk-theme='classic'] tbody tr:last-child td.tk-c-team { border-bottom-left-radius: 1rem; }
+[data-tk-theme='classic'] tbody tr:last-child td { border-bottom: 0; }
+[data-tk-theme='classic'] .tk-table td.tk-c-pts {
+  width: 4.5rem;
+  font-size: 1.2rem;
+  font-weight: 900;
+  background: linear-gradient(90deg, #fff 0%, rgb(255 255 255 / 0.35) 100%);
+}
+[data-tk-theme='classic'] .tk-row[data-zone='up'] td.tk-c-team { box-shadow: inset 5px 0 0 var(--tk-q, var(--tk-accent)); }
+[data-tk-theme='classic'] .tk-team-name { font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.8125rem; }
+[data-tk-theme='classic'] .tk-crest { border-radius: 0.45rem 0.45rem 50% 50%; box-shadow: 0 2px 6px rgb(19 19 74 / 0.25); }
+[data-tk-theme='classic'] .tk-qual { color: var(--tk-ink); }
+
+[data-tk-theme='classic'] .tk-fx-group .tk-group-rule { display: none; }
+[data-tk-theme='classic'] .tk-fx-list { gap: 0.5rem; }
+[data-tk-theme='classic'] .tk-fx {
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'when home mid away' 'when info info info';
+  padding: 0 1.25rem 0 0;
+  row-gap: 0;
+  color: var(--tk-ink);
+  background: linear-gradient(90deg, #fff 75%, rgb(255 255 255 / 0.55));
+  border-radius: 1rem 0.25rem 0.25rem 1rem;
+  overflow: hidden;
+}
+[data-tk-theme='classic'] .tk-fx-when {
+  align-self: stretch;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0.75rem 0;
+  background: var(--tk-ink);
+  color: #fff;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  font-size: 0.625rem;
+}
+[data-tk-theme='classic'] .tk-fx-day { font-size: 1.6rem; font-weight: 900; letter-spacing: 0; line-height: 1; display: flex; flex-direction: column; align-items: center; }
+[data-tk-theme='classic'] .tk-fx-month { margin: 0.2rem 0 0; font-size: 0.625rem; letter-spacing: 0.14em; }
+[data-tk-theme='classic'] .tk-fx-weekday { display: none; }
+[data-tk-theme='classic'] .tk-fx-home, [data-tk-theme='classic'] .tk-fx-away, [data-tk-theme='classic'] .tk-fx-mid { padding-top: 1rem; }
+[data-tk-theme='classic'] .tk-fx-name { font-weight: 800; text-transform: uppercase; font-size: 0.8125rem; letter-spacing: 0.04em; }
+[data-tk-theme='classic'] .tk-fx-score {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: var(--tk-ink);
+  color: #fff;
+  font-weight: 900;
+  border-radius: 0.4rem;
+}
+[data-tk-theme='classic'] .tk-fx-sep { opacity: 0.25; }
+[data-tk-theme='classic'] .tk-fx-vs { color: var(--tk-ink); font-weight: 900; font-size: 1.05rem; }
+[data-tk-theme='classic'] .tk-fx-info { padding: 0.35rem 0 0.75rem; color: #6b6b95; }
+[data-tk-theme='classic'] .tk-fx-tag { color: #8b1f9a; }
+
+[data-tk-theme='classic'] .tk-bracket { background: rgb(255 255 255 / 0.06); border: 1px solid var(--tk-line); border-radius: 1rem; backdrop-filter: blur(6px); }
+[data-tk-theme='classic'] .tk-bracket-head { border-bottom: 1px solid var(--tk-line); box-shadow: inset 5px 0 0 var(--tk-q); }
+[data-tk-theme='classic'] .tk-bracket-name { font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.9375rem; }
+
+[data-tk-theme='classic'] .tk-board { background: #fff; color: var(--tk-ink); border-radius: 1rem; padding: 1.25rem; --tk-muted: #6b6b95; --tk-line: #ececf5; --tk-accent: #8b1f9a; }
+[data-tk-theme='classic'] .tk-board .tk-group-name { letter-spacing: 0.1em; font-size: 0.8125rem; }
+[data-tk-theme='classic'] .tk-board .tk-pos { font-size: 1.125rem; font-weight: 900; }
+[data-tk-theme='classic'] .tk-board-name { font-weight: 800; text-transform: uppercase; font-size: 0.8125rem; }
+[data-tk-theme='classic'] .tk-board-val { font-weight: 900; }
+
+
+/* ════════════════════════════════════════════════════════════════════════
+ * ARENA (id: midnight) — esports leaderboard.
+ * Smoky dark teal, condensed uppercase type, a framed title with ghosted
+ * echo lines, and rows that are solid-filled mint (qualifying) or slate grey.
+ * Standings collapse to Team · W-L-D · PTS like a tournament graphic.
+ * ════════════════════════════════════════════════════════════════════════ */
+[data-tk-theme='midnight'] {
+  color-scheme: dark;
+  --tk-page: #061312;
+  --tk-art:
+    radial-gradient(ellipse 60% 40% at 15% 5%, rgb(31 209 165 / 0.22), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 90% 45%, rgb(15 118 110 / 0.3), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 30% 100%, rgb(20 83 75 / 0.45), transparent 70%),
+    linear-gradient(180deg, #071716, #0b2120 60%, #061312);
+  --tk-grain-o: 0.2;
+  --tk-text: #e8fbf5;
+  --tk-muted: #7fa9a1;
+  --tk-line: rgb(31 209 165 / 0.35);
+  --tk-accent: #1fd1a5;
+  --tk-ink: #041c17;
+  --tk-slate: #a2acab;
+  --tk-head-ink: #c5f7a8;
+  --tk-font-body: var(--font-barlow-condensed), system-ui, sans-serif;
+  --tk-font-head: var(--font-barlow-condensed), system-ui, sans-serif;
+  --tk-bevel: polygon(0.6rem 0, 100% 0, 100% calc(100% - 0.6rem), calc(100% - 0.6rem) 100%, 0 100%, 0 0.6rem);
+  --tk-card: #0f2826;
+  --tk-card-text: #e8fbf5;
+  --tk-card-muted: #5d8780;
+  --tk-card-line: #1e4a44;
+  --tk-win-bg: #1fd1a5;
+  --tk-win-text: #041c17;
+}
+[data-tk-theme='midnight'] .tk-art::before {
+  /* corner crosshairs, like broadcast safe-area marks */
+  content: '';
+  position: absolute;
+  inset: 1.25rem;
+  --c: rgb(197 247 168 / 0.5);
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0.5rem / 1.1rem 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0.5rem 0 / 1px 1.1rem no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0.5rem / 1.1rem 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) calc(100% - 0.5rem) 0 / 1px 1.1rem no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 calc(100% - 0.5rem) / 1.1rem 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0.5rem 100% / 1px 1.1rem no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% calc(100% - 0.5rem) / 1.1rem 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) calc(100% - 0.5rem) 100% / 1px 1.1rem no-repeat;
+}
+[data-tk-theme='midnight'] .tk-hero { text-align: center; margin-bottom: 2.5rem; }
+[data-tk-theme='midnight'] .tk-hero-top { justify-content: center; }
+[data-tk-theme='midnight'] .tk-status { color: var(--tk-head-ink); border-radius: 0; letter-spacing: 0.2em; }
+[data-tk-theme='midnight'] .tk-title {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.62em 0.6em;
+  border: 1px solid var(--tk-line);
+  background: rgb(6 19 18 / 0.55);
+  color: var(--tk-accent);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-size: clamp(2.75rem, 9vw, 5.5rem);
+  line-height: 0.88;
+}
+[data-tk-theme='midnight'] .tk-title::before,
+[data-tk-theme='midnight'] .tk-title::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0.6em;
+  right: 0.6em;
+  height: 0.42em;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  color: rgb(31 209 165 / 0.3);
+  line-height: 0.88;
+}
+[data-tk-theme='midnight'] .tk-title::before { top: 0.14em; align-items: flex-end; }
+[data-tk-theme='midnight'] .tk-title::after { bottom: 0.14em; align-items: flex-start; }
+[data-tk-theme='midnight'] .tk-desc { margin-left: auto; margin-right: auto; font-size: 1.125rem; }
+[data-tk-theme='midnight'] .tk-date { font-size: 1rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tk-head-ink); }
+
+[data-tk-theme='midnight'] .tk-tabs { justify-content: center; gap: 0.4rem; }
+[data-tk-theme='midnight'] .tk-tab {
+  padding: 0.55rem 1.4rem;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: rgb(31 209 165 / 0.08);
+  clip-path: var(--tk-bevel);
+}
+[data-tk-theme='midnight'] .tk-tab[data-active] { background: var(--tk-accent); color: var(--tk-ink); }
+
+[data-tk-theme='midnight'] .tk-group-name {
+  color: var(--tk-head-ink);
+  font-weight: 800;
+  font-size: 1.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+[data-tk-theme='midnight'] .tk-group-rule { max-width: 7rem; background: rgb(197 247 168 / 0.45); }
+[data-tk-theme='midnight'] .tk-table { border-spacing: 0 3px; font-size: 1.05rem; }
+[data-tk-theme='midnight'] .tk-c-pos,
+[data-tk-theme='midnight'] .tk-c-num { display: none; }
+[data-tk-theme='midnight'] .tk-c-wld { display: table-cell; width: 6.5rem; }
+[data-tk-theme='midnight'] .tk-table th {
+  background: #e7f0ee;
+  color: #203a36;
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  padding: 0.3rem 0.5rem;
+}
+[data-tk-theme='midnight'] .tk-table th.tk-c-team { color: transparent; }
+[data-tk-theme='midnight'] .tk-table td { padding: 0.5rem 0.6rem; font-weight: 600; letter-spacing: 0.04em; }
+[data-tk-theme='midnight'] .tk-row td { background: var(--tk-slate); color: #0b1c1a; }
+[data-tk-theme='midnight'] .tk-row[data-zone='up'] td { background: var(--tk-accent); color: var(--tk-ink); }
+[data-tk-theme='midnight'] .tk-row td + td { border-left: 1px solid rgb(4 28 23 / 0.35); }
+[data-tk-theme='midnight'] .tk-c-pts { font-size: 1.125rem; }
+[data-tk-theme='midnight'] .tk-team-name { text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; }
+[data-tk-theme='midnight'] .tk-crest {
+  border-radius: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: #0b1c1a;
+  color: var(--tk-accent);
+  clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+}
+[data-tk-theme='midnight'] .tk-qual { border-radius: 0; background: #0b1c1a; color: var(--tk-q, var(--tk-accent)); border: 0; letter-spacing: 0.1em; text-transform: uppercase; }
+
+[data-tk-theme='midnight'] .tk-chip-btn { border-radius: 0; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8125rem; }
+[data-tk-theme='midnight'] .tk-fx-list { gap: 4px; }
+[data-tk-theme='midnight'] .tk-fx {
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'when home mid away' 'when info info info';
+  padding: 0 1rem 0 0;
+  row-gap: 0;
+  background: rgb(15 40 38 / 0.85);
+  border-left: 3px solid var(--tk-accent);
+}
+[data-tk-theme='midnight'] .tk-fx[data-status='completed'] { border-left-color: var(--tk-slate); }
+[data-tk-theme='midnight'] .tk-fx-when {
+  align-self: stretch;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0.5rem 0;
+  background: rgb(31 209 165 / 0.1);
+  color: var(--tk-head-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+[data-tk-theme='midnight'] .tk-fx-day { font-size: 1.1rem; letter-spacing: 0.04em; }
+[data-tk-theme='midnight'] .tk-fx-home, [data-tk-theme='midnight'] .tk-fx-away, [data-tk-theme='midnight'] .tk-fx-mid { padding-top: 0.7rem; }
+[data-tk-theme='midnight'] .tk-fx-name { text-transform: uppercase; font-weight: 700; font-size: 1.1rem; letter-spacing: 0.04em; }
+[data-tk-theme='midnight'] .tk-fx-score {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 1.4rem;
+  background: var(--tk-slate);
+  color: #0b1c1a;
+}
+[data-tk-theme='midnight'] .tk-fx-score[data-won] { background: var(--tk-accent); color: var(--tk-ink); }
+[data-tk-theme='midnight'] .tk-fx-sep { display: none; }
+[data-tk-theme='midnight'] .tk-fx-vs { font-size: 1.25rem; font-weight: 800; color: var(--tk-accent); letter-spacing: 0.08em; }
+[data-tk-theme='midnight'] .tk-fx-info { padding: 0.3rem 0 0.6rem; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; }
+[data-tk-theme='midnight'] .tk-fx-tag { color: var(--tk-head-ink); }
+
+[data-tk-theme='midnight'] .tk-bracket { border: 1px solid var(--tk-line); background: rgb(6 19 18 / 0.6); clip-path: polygon(1rem 0, 100% 0, 100% calc(100% - 1rem), calc(100% - 1rem) 100%, 0 100%, 0 1rem); }
+[data-tk-theme='midnight'] .tk-bracket-head { background: var(--tk-accent); color: var(--tk-ink); }
+[data-tk-theme='midnight'] .tk-bracket-name { font-weight: 800; font-size: 1.4rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+[data-tk-theme='midnight'] .tk-board-list { display: flex; flex-direction: column; gap: 3px; }
+[data-tk-theme='midnight'] .tk-board-row { border: 0; padding: 0.45rem 0.75rem; background: var(--tk-slate); color: #0b1c1a; font-size: 1.05rem; }
+[data-tk-theme='midnight'] .tk-board-row[data-rank='1'],
+[data-tk-theme='midnight'] .tk-board-row[data-rank='2'],
+[data-tk-theme='midnight'] .tk-board-row[data-rank='3'] { background: var(--tk-accent); color: var(--tk-ink); }
+[data-tk-theme='midnight'] .tk-board-row .tk-board-team { color: inherit; opacity: 0.7; }
+[data-tk-theme='midnight'] .tk-board-name { text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; }
+[data-tk-theme='midnight'] .tk-board-icon { color: var(--tk-head-ink); }
+
+
+/* ════════════════════════════════════════════════════════════════════════
+ * NOIR (id: editorial) — black & white results sheet.
+ * Pure monochrome with a radial light burst, extra-wide heavy lettering,
+ * the title knocked out of a white bar, thin outlined frames and scores in
+ * solid square boxes pinned to the edges of each match card.
+ * ════════════════════════════════════════════════════════════════════════ */
+[data-tk-theme='editorial'] {
+  color-scheme: dark;
+  --tk-page: #000;
+  --tk-art:
+    radial-gradient(circle at 58% 32%, rgb(255 255 255 / 0.55) 0, rgb(255 255 255 / 0.12) 8%, transparent 30%),
+    repeating-conic-gradient(from 8deg at 58% 32%, rgb(255 255 255 / 0.07) 0deg 1.2deg, transparent 1.2deg 7deg),
+    radial-gradient(ellipse at 58% 32%, #1c1c1c, #000 65%);
+  --tk-grain-o: 0.28;
+  --tk-text: #fff;
+  --tk-muted: #a3a3a3;
+  --tk-line: rgb(255 255 255 / 0.35);
+  --tk-accent: #fff;
+  --tk-font-body: var(--font-archivo), system-ui, sans-serif;
+  --tk-font-head: var(--font-archivo), system-ui, sans-serif;
+  --tk-card: #0a0a0a;
+  --tk-card-text: #fff;
+  --tk-card-muted: #6b6b6b;
+  --tk-card-line: #3a3a3a;
+  --tk-win-bg: #fff;
+  --tk-win-text: #000;
+  --tk-radius: 0;
+}
+[data-tk-theme='editorial'] .tk-group-name,
+[data-tk-theme='editorial'] .tk-tab,
+[data-tk-theme='editorial'] .tk-bracket-name,
+[data-tk-theme='editorial'] .tk-fx-name,
+[data-tk-theme='editorial'] .tk-team-name,
+[data-tk-theme='editorial'] .tk-board-name,
+[data-tk-theme='editorial'] .tk-fx-score,
+[data-tk-theme='editorial'] .tk-pos,
+[data-tk-theme='editorial'] .tk-c-pts {
+  font-stretch: 125%;
+  text-transform: uppercase;
+}
+[data-tk-theme='editorial'] .tk-hero {
+  position: relative;
+  padding: 1.75rem;
+  border: 1px solid var(--tk-line);
+}
+[data-tk-theme='editorial'] .tk-hero::before,
+[data-tk-theme='editorial'] .tk-hero::after {
+  /* little ⊗ ◎ marks on the frame, like the reference's registration dots */
+  content: '✕ ◎ ◉';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 0.6rem;
+  background: #000;
+  font-size: 0.5625rem;
+  letter-spacing: 0.4em;
+  color: var(--tk-muted);
+}
+[data-tk-theme='editorial'] .tk-hero::before { top: -0.4rem; }
+[data-tk-theme='editorial'] .tk-hero::after { bottom: -0.4rem; }
+[data-tk-theme='editorial'] .tk-status { border-radius: 0; font-stretch: 125%; }
+[data-tk-theme='editorial'] .tk-title {
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  font-size: clamp(1.75rem, 5.5vw, 3.5rem);
+  line-height: 1.15;
+}
+[data-tk-theme='editorial'] .tk-title span {
+  background: #fff;
+  color: #000;
+  padding: 0.05em 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+[data-tk-theme='editorial'] .tk-date { font-stretch: 125%; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; font-weight: 700; color: #fff; }
+
+[data-tk-theme='editorial'] .tk-tabs { gap: 0; }
+[data-tk-theme='editorial'] .tk-tab {
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid var(--tk-line);
+  margin-left: -1px;
+  color: #fff;
+}
+[data-tk-theme='editorial'] .tk-tab[data-active] { background: #fff; color: #000; border-color: #fff; }
+
+[data-tk-theme='editorial'] .tk-group-name { font-weight: 900; font-size: 1rem; letter-spacing: 0.02em; }
+[data-tk-theme='editorial'] .tk-group-rule { background: #fff; }
+[data-tk-theme='editorial'] .tk-table-wrap { border: 1px solid var(--tk-line); background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
+[data-tk-theme='editorial'] .tk-table th { color: #fff; font-weight: 800; padding: 0.6rem 0.25rem; border-bottom: 1px solid var(--tk-line); font-stretch: 125%; }
+[data-tk-theme='editorial'] .tk-table td { border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+[data-tk-theme='editorial'] tbody tr:last-child td { border-bottom: 0; }
+[data-tk-theme='editorial'] .tk-pos {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid #fff;
+  font-weight: 900;
+  font-size: 0.75rem;
+}
+[data-tk-theme='editorial'] .tk-row[data-zone='up'] .tk-pos { background: #fff; color: #000; }
+[data-tk-theme='editorial'] .tk-team-name { font-weight: 800; font-size: 0.75rem; letter-spacing: 0.02em; }
+[data-tk-theme='editorial'] .tk-c-num { color: var(--tk-muted); }
+[data-tk-theme='editorial'] .tk-table td.tk-c-pts { background: #fff; color: #000; font-weight: 900; font-size: 1rem; border-bottom-color: #000; }
+[data-tk-theme='editorial'] .tk-crest { background: #000; border: 1.5px solid #fff; color: #fff; font-stretch: 125%; }
+[data-tk-theme='editorial'] .tk-qual { border-radius: 0; background: transparent; border-color: #fff; color: #fff; text-transform: uppercase; font-stretch: 125%; }
+
+[data-tk-theme='editorial'] .tk-chip-btn { border-radius: 0; color: #fff; border-color: var(--tk-line); text-transform: uppercase; font-stretch: 125%; }
+[data-tk-theme='editorial'] .tk-chip-btn[data-active] { background: #fff; color: #000; }
+[data-tk-theme='editorial'] .tk-fx-list { gap: 1.1rem; }
+[data-tk-theme='editorial'] .tk-fx {
+  grid-template-columns: 4rem minmax(0, 1fr) 2.5rem minmax(0, 1fr) 4rem;
+  grid-template-areas:
+    'when when when when when'
+    'hs home x away as'
+    'info info info info info';
+  padding: 0.75rem 0;
+  border: 1px solid var(--tk-line);
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(4px);
+  overflow: visible;
+}
+[data-tk-theme='editorial'] .tk-fx-mid { display: contents; }
+[data-tk-theme='editorial'] .tk-fx-score {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  font-size: 2rem;
+  font-weight: 900;
+  background: #111;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  color: #fff;
+}
+[data-tk-theme='editorial'] .tk-fx-score:first-child { grid-area: hs; margin-left: -0.75rem; }
+[data-tk-theme='editorial'] .tk-fx-score:nth-child(3) { grid-area: as; justify-self: end; margin-right: -0.75rem; }
+[data-tk-theme='editorial'] .tk-fx-score[data-won] { background: #fff; color: #000; }
+[data-tk-theme='editorial'] .tk-fx-sep {
+  grid-area: x;
+  justify-self: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  opacity: 0.8;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 0.5px), #fff calc(50% - 0.5px), #fff calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.5px), #fff calc(50% - 0.5px), #fff calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+[data-tk-theme='editorial'] .tk-fx-vs { grid-area: x; justify-self: center; color: #fff; font-weight: 900; font-stretch: 125%; font-size: 0.75rem; }
+[data-tk-theme='editorial'] .tk-fx-ft { display: none; }
+[data-tk-theme='editorial'] .tk-fx-home { padding-left: 0.5rem; }
+[data-tk-theme='editorial'] .tk-fx-away { padding-right: 0.5rem; }
+[data-tk-theme='editorial'] .tk-fx-name { font-weight: 800; font-size: 0.8125rem; line-height: 1.2; white-space: normal; }
+[data-tk-theme='editorial'] .tk-fx-home .tk-fx-name { text-align: right; }
+[data-tk-theme='editorial'] .tk-fx .tk-crest { width: 2.4rem; height: 2.4rem; font-size: 0.75rem; }
+[data-tk-theme='editorial'] .tk-fx-when {
+  justify-self: center;
+  margin-top: -1.4rem;
+  padding: 0.2rem 0.75rem;
+  background: #fff;
+  color: #000;
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.6875rem;
+}
+[data-tk-theme='editorial'] .tk-fx-info { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.625rem; }
+
+[data-tk-theme='editorial'] .tk-bracket { border: 1px solid var(--tk-line); background: rgb(0 0 0 / 0.6); }
+[data-tk-theme='editorial'] .tk-bracket-head { background: #fff; color: #000; }
+[data-tk-theme='editorial'] .tk-bracket-name { font-weight: 900; font-size: 1rem; }
+
+[data-tk-theme='editorial'] .tk-board { border: 1px solid var(--tk-line); padding: 1rem; background: rgb(0 0 0 / 0.55); }
+[data-tk-theme='editorial'] .tk-board .tk-board-icon { color: #fff; }
+[data-tk-theme='editorial'] .tk-board-row[data-rank='1'] .tk-pos { background: #fff; color: #000; }
+[data-tk-theme='editorial'] .tk-board-name { font-weight: 800; font-size: 0.75rem; }
+[data-tk-theme='editorial'] .tk-board-val { font-weight: 900; font-stretch: 125%; }
+
+
+/* ════════════════════════════════════════════════════════════════════════
+ * VOLT (id: volt) — matchday poster.
+ * Near-black green with stadium glows and electric lime. Tall condensed
+ * display type, hexagon crests, and match cards cut as long hexagons with
+ * a lime date tab and a lime kick-off/score block in the middle.
+ * ════════════════════════════════════════════════════════════════════════ */
+[data-tk-theme='volt'] {
+  color-scheme: dark;
+  --tk-page: #050d06;
+  --tk-lime: #c6f432;
+  --tk-art:
+    radial-gradient(ellipse 45% 35% at 0% 0%, rgb(198 244 50 / 0.28), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 100% 15%, rgb(34 120 40 / 0.4), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgb(22 80 28 / 0.55), transparent 70%),
+    repeating-linear-gradient(115deg, transparent 0 46px, rgb(198 244 50 / 0.035) 46px 48px),
+    linear-gradient(180deg, #06120a, #081a0c 55%, #040b05);
+  --tk-grain-o: 0.14;
+  --tk-text: #f1f5e9;
+  --tk-muted: #93a88a;
+  --tk-line: rgb(198 244 50 / 0.3);
+  --tk-accent: var(--tk-lime);
+  --tk-ink: #0b1a06;
+  --tk-panel: #0b1d0e;
+  --tk-hex: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  --tk-font-head: var(--font-bebas), Impact, sans-serif;
+  --tk-card: #0b1d0e;
+  --tk-card-text: #f1f5e9;
+  --tk-card-muted: #5f7658;
+  --tk-card-line: #1f3a1f;
+  --tk-win-bg: #c6f432;
+  --tk-win-text: #0b1a06;
+}
+[data-tk-theme='volt'] .tk-hero { text-align: center; margin-bottom: 2.5rem; }
+[data-tk-theme='volt'] .tk-hero::after {
+  content: '';
+  display: block;
+  width: min(28rem, 70%);
+  height: 1px;
+  margin: 1.25rem auto 0;
+  background: linear-gradient(90deg, transparent, var(--tk-lime), transparent);
+}
+[data-tk-theme='volt'] .tk-hero-top { justify-content: center; }
+[data-tk-theme='volt'] .tk-status { border-radius: 0; color: var(--tk-lime); clip-path: polygon(0.4rem 0, calc(100% - 0.4rem) 0, 100% 50%, calc(100% - 0.4rem) 100%, 0.4rem 100%, 0 50%); border: 0; background: rgb(198 244 50 / 0.12); padding: 0.25rem 0.9rem; }
+[data-tk-theme='volt'] .tk-title {
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--tk-lime);
+  font-size: clamp(3.25rem, 11vw, 7rem);
+  line-height: 0.88;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 40px rgb(198 244 50 / 0.25);
+}
+[data-tk-theme='volt'] .tk-desc { margin-left: auto; margin-right: auto; font-style: italic; }
+[data-tk-theme='volt'] .tk-date { font-family: var(--tk-font-head); font-size: 1.25rem; letter-spacing: 0.08em; color: #fff; }
+
+[data-tk-theme='volt'] .tk-tabs { justify-content: center; gap: 0.35rem; }
+[data-tk-theme='volt'] .tk-tab {
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+  padding: 0.45rem 1.6rem 0.35rem;
+  color: var(--tk-lime);
+  background: rgb(198 244 50 / 0.1);
+  clip-path: polygon(0.8rem 0, calc(100% - 0.8rem) 0, 100% 50%, calc(100% - 0.8rem) 100%, 0.8rem 100%, 0 50%);
+}
+[data-tk-theme='volt'] .tk-tab[data-active] { background: var(--tk-lime); color: var(--tk-ink); }
+
+[data-tk-theme='volt'] .tk-group-head { gap: 0; margin-bottom: 0; }
+[data-tk-theme='volt'] .tk-group-name {
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+  padding: 0.3rem 1.5rem 0.15rem;
+  background: var(--tk-lime);
+  color: var(--tk-ink);
+  clip-path: polygon(0.9rem 0, calc(100% - 0.9rem) 0, 100% 100%, 0 100%);
+}
+[data-tk-theme='volt'] .tk-group-rule { background: var(--tk-lime); align-self: flex-end; height: 2px; }
+[data-tk-theme='volt'] .tk-table-wrap { border: 2px solid var(--tk-lime); border-top-width: 0; background: var(--tk-panel); padding: 0.5rem 0.75rem 0.25rem; }
+[data-tk-theme='volt'] .tk-table th { color: var(--tk-lime); font-family: var(--tk-font-head); font-weight: 400; font-size: 1rem; letter-spacing: 0.08em; padding-top: 0.25rem; }
+[data-tk-theme='volt'] .tk-table td { border-bottom: 1px solid rgb(198 244 50 / 0.1); }
+[data-tk-theme='volt'] tbody tr:last-child td { border-bottom: 0; }
+[data-tk-theme='volt'] .tk-c-num { color: var(--tk-muted); }
+[data-tk-theme='volt'] .tk-pos {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.65rem;
+  clip-path: var(--tk-hex);
+  background: rgb(198 244 50 / 0.14);
+  color: var(--tk-lime);
+  font-family: var(--tk-font-head);
+  font-weight: 400;
+  font-size: 1.1rem;
+  padding-top: 0.1rem;
+}
+[data-tk-theme='volt'] .tk-row[data-zone='up'] .tk-pos { background: var(--tk-lime); color: var(--tk-ink); }
+[data-tk-theme='volt'] .tk-team-name { font-family: var(--tk-font-head); font-weight: 400; font-size: 1.35rem; letter-spacing: 0.03em; line-height: 1; padding-top: 0.15rem; }
+[data-tk-theme='volt'] .tk-c-pts { font-family: var(--tk-font-head); font-weight: 400; font-size: 1.5rem; color: var(--tk-lime); }
+[data-tk-theme='volt'] .tk-crest { border-radius: 0; clip-path: var(--tk-hex); width: 2.1rem; height: 1.85rem; font-family: var(--tk-font-body); }
+[data-tk-theme='volt'] .tk-qual { border-radius: 0; clip-path: polygon(0.3rem 0, 100% 0, calc(100% - 0.3rem) 100%, 0 100%); border: 0; background: var(--tk-q); color: #0b1a06; padding: 0.1rem 0.6rem; }
+
+[data-tk-theme='volt'] .tk-chip-btn { border-radius: 0; color: var(--tk-lime); border-color: var(--tk-line); }
+[data-tk-theme='volt'] .tk-fx-list { gap: 1.75rem; padding-top: 0.75rem; }
+[data-tk-theme='volt'] .tk-fx {
+  --cut: 2.25rem;
+  padding: 0 calc(var(--cut) + 0.5rem) 0.85rem;
+  row-gap: 0.25rem;
+  column-gap: 0.75rem;
+  background: var(--tk-lime);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%);
+  overflow: visible;
+}
+[data-tk-theme='volt'] .tk-fx::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: linear-gradient(180deg, #0d2310, #07140a);
+  clip-path: polygon(calc(var(--cut) - 0.05rem) 0, calc(100% - var(--cut) + 0.05rem) 0, 100% 50%, calc(100% - var(--cut) + 0.05rem) 100%, calc(var(--cut) - 0.05rem) 100%, 0 50%);
+}
+[data-tk-theme='volt'] .tk-fx-when {
+  justify-self: center;
+  gap: 0.35rem;
+  padding: 0.3rem 1.75rem 0.15rem;
+  margin-bottom: 0.5rem;
+  background: var(--tk-lime);
+  color: var(--tk-ink);
+  font-family: var(--tk-font-head);
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.9rem) 100%, 0.9rem 100%);
+}
+[data-tk-theme='volt'] .tk-fx-weekday { order: -1; }
+[data-tk-theme='volt'] .tk-fx-weekday::after { content: ','; }
+[data-tk-theme='volt'] .tk-fx-home { justify-content: flex-start; text-align: left; }
+[data-tk-theme='volt'] .tk-fx-away { justify-content: flex-end; text-align: right; }
+[data-tk-theme='volt'] .tk-fx-name { font-family: var(--tk-font-head); font-size: clamp(1.4rem, 3.5vw, 2.4rem); line-height: 1; padding-top: 0.2rem; color: #fff; }
+[data-tk-theme='volt'] .tk-fx .tk-crest { width: 3.1rem; height: 2.75rem; font-size: 0.8rem; box-shadow: none; }
+[data-tk-theme='volt'] .tk-fx-mid {
+  align-self: stretch;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0.2rem 0.5rem;
+  min-width: 7rem;
+  padding: 0.35rem 1rem;
+  background: var(--tk-lime);
+  color: var(--tk-ink);
+}
+[data-tk-theme='volt'] .tk-fx-score, [data-tk-theme='volt'] .tk-fx-vs {
+  font-family: var(--tk-font-head);
+  font-weight: 400;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--tk-ink);
+}
+[data-tk-theme='volt'] .tk-fx-sep { background: var(--tk-ink); opacity: 0.6; }
+[data-tk-theme='volt'] .tk-fx-ft { display: block; flex-basis: 100%; text-align: center; font-size: 0.625rem; font-weight: 800; letter-spacing: 0.2em; }
+[data-tk-theme='volt'] .tk-fx-info { margin-top: 0.35rem; }
+[data-tk-theme='volt'] .tk-fx-tag {
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: #050d06;
+  color: var(--tk-lime);
+  border: 1px solid var(--tk-lime);
+  font-size: 0.625rem;
+}
+[data-tk-theme='volt'] .tk-fx-venue { color: #d4e0c8; }
+
+[data-tk-theme='volt'] .tk-bracket { border: 2px solid var(--tk-lime); background: var(--tk-panel); }
+[data-tk-theme='volt'] .tk-bracket-head { background: var(--tk-lime); color: var(--tk-ink); }
+[data-tk-theme='volt'] .tk-bracket-name { font-weight: 400; font-size: 1.6rem; letter-spacing: 0.05em; line-height: 1; padding-top: 0.15rem; }
+
+[data-tk-theme='volt'] .tk-board .tk-board-list { border: 2px solid var(--tk-lime); border-top-width: 0; background: var(--tk-panel); padding: 0.25rem 0.75rem; }
+[data-tk-theme='volt'] .tk-board .tk-board-icon { color: var(--tk-ink); }
+[data-tk-theme='volt'] .tk-board .tk-empty-sm { border: 2px solid var(--tk-lime); border-top-width: 0; padding: 0.75rem; }
+[data-tk-theme='volt'] .tk-board-row { border-bottom-color: rgb(198 244 50 / 0.1); }
+[data-tk-theme='volt'] .tk-board-row .tk-pos { width: 1.9rem; }
+[data-tk-theme='volt'] .tk-board-row[data-rank='1'] .tk-pos { background: var(--tk-lime); color: var(--tk-ink); }
+[data-tk-theme='volt'] .tk-board-name { font-family: var(--tk-font-head); font-weight: 400; font-size: 1.3rem; letter-spacing: 0.03em; line-height: 1; }
+[data-tk-theme='volt'] .tk-board-val { font-family: var(--tk-font-head); font-weight: 400; font-size: 1.6rem; color: var(--tk-lime); }
+
+
+/* ════════════════════════════════════════════════════════════════════════
+ * RALLY (id: playful) — club game schedule.
+ * Royal navy with a hot orange glow rising from the bottom, chunky wide
+ * rounded display type with a motion-blur smear, cream panels, and fixtures
+ * as pill-shaped bars (orange / cream alternating) led by a big date.
+ * ════════════════════════════════════════════════════════════════════════ */
+[data-tk-theme='playful'] {
+  color-scheme: dark;
+  --tk-page: #1b1f78;
+  --tk-orange: #ff6a13;
+  --tk-cream: #f8f1d8;
+  --tk-navy: #1b1f78;
+  --tk-art:
+    radial-gradient(ellipse 70% 45% at 0% 100%, rgb(255 106 19 / 0.95), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 100% 100%, rgb(255 106 19 / 0.45), transparent 70%),
+    linear-gradient(180deg, #1a1d73 0%, #21258a 60%, #2a2585 100%);
+  --tk-grain-o: 0.3;
+  --tk-text: #ffffff;
+  --tk-muted: rgb(255 255 255 / 0.72);
+  --tk-line: rgb(27 31 120 / 0.15);
+  --tk-accent: var(--tk-orange);
+  --tk-font-head: var(--font-unbounded), system-ui, sans-serif;
+  --tk-card: #fffaf0;
+  --tk-card-text: #1b1f78;
+  --tk-card-muted: #8c8fb8;
+  --tk-card-line: #e8dfc4;
+  --tk-win-bg: #ffe2cf;
+  --tk-win-text: #7a2a00;
+}
+[data-tk-theme='playful'] .tk-title {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  font-size: clamp(2.25rem, 7.5vw, 4.75rem);
+  line-height: 0.95;
+  text-shadow:
+    0.08em 0 0.1em rgb(255 255 255 / 0.35),
+    -0.08em 0 0.1em rgb(255 255 255 / 0.2);
+}
+[data-tk-theme='playful'] .tk-status { background: var(--tk-orange); color: #fff; border-color: var(--tk-orange); border-radius: 0.35rem; font-family: var(--tk-font-head); }
+[data-tk-theme='playful'] .tk-logo { background: var(--tk-cream); border-radius: 1rem; padding: 0.35rem; }
+[data-tk-theme='playful'] .tk-date { font-family: var(--tk-font-head); font-size: 0.75rem; font-weight: 700; color: #fff; text-transform: uppercase; }
+
+[data-tk-theme='playful'] .tk-tabs { gap: 0.5rem; }
+[data-tk-theme='playful'] .tk-tab {
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0.4rem;
+  color: var(--tk-cream);
+  border: 1.5px solid var(--tk-cream);
+}
+[data-tk-theme='playful'] .tk-tab[data-active] { background: var(--tk-orange); border-color: var(--tk-orange); color: #fff; }
+
+[data-tk-theme='playful'] .tk-group {
+  background: var(--tk-cream);
+  color: var(--tk-navy);
+  border-radius: 1.5rem;
+  padding: 1.25rem 1.25rem 0.75rem;
+  box-shadow: 0 0.4rem 0 rgb(12 14 60 / 0.35);
+  --tk-muted: #6d70a6;
+}
+[data-tk-theme='playful'] .tk-group-name {
+  font-weight: 800;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: var(--tk-orange);
+  color: #fff;
+}
+[data-tk-theme='playful'] .tk-group-rule { height: 2px; background: repeating-linear-gradient(90deg, rgb(27 31 120 / 0.25) 0 6px, transparent 6px 11px); }
+[data-tk-theme='playful'] .tk-table th { color: var(--tk-navy); opacity: 0.6; font-weight: 700; }
+[data-tk-theme='playful'] .tk-table td { border-bottom: 2px dashed rgb(27 31 120 / 0.12); font-weight: 600; }
+[data-tk-theme='playful'] tbody tr:last-child td { border-bottom: 0; }
+[data-tk-theme='playful'] .tk-pos {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  font-family: var(--tk-font-head);
+  font-size: 0.75rem;
+  background: rgb(27 31 120 / 0.08);
+}
+[data-tk-theme='playful'] .tk-row[data-zone='up'] .tk-pos { background: var(--tk-orange); color: #fff; }
+[data-tk-theme='playful'] .tk-team-name { font-weight: 800; }
+[data-tk-theme='playful'] .tk-c-pts { font-family: var(--tk-font-head); font-size: 1rem; }
+[data-tk-theme='playful'] .tk-crest { border: 2px solid #fff; box-shadow: 0 0 0 1.5px rgb(27 31 120 / 0.2); }
+[data-tk-theme='playful'] .tk-qual { color: var(--tk-navy); }
+
+[data-tk-theme='playful'] .tk-fx-group .tk-group-rule { background: repeating-linear-gradient(90deg, rgb(248 241 216 / 0.35) 0 6px, transparent 6px 11px); }
+[data-tk-theme='playful'] .tk-chip-btn { color: var(--tk-cream); border-color: rgb(248 241 216 / 0.5); border-radius: 0.4rem; }
+[data-tk-theme='playful'] .tk-chip-btn[data-active] { background: var(--tk-orange); border-color: var(--tk-orange); color: #fff; }
+[data-tk-theme='playful'] .tk-fx-list { gap: 0.7rem; }
+[data-tk-theme='playful'] .tk-fx {
+  grid-template-columns: 7rem 4.5rem minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'when when home mid away' 'when when info info info';
+  row-gap: 0;
+  padding: 0.7rem 1.25rem 0.7rem 1.4rem;
+  border-radius: 999px 0.6rem 0.6rem 999px;
+  color: var(--tk-navy);
+  background: var(--tk-orange);
+  box-shadow: 0 0.3rem 0 rgb(12 14 60 / 0.3);
+}
+[data-tk-theme='playful'] .tk-fx:nth-child(even) { background: var(--tk-cream); }
+[data-tk-theme='playful'] .tk-fx-when {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: 0.75rem;
+  row-gap: 0;
+  color: var(--tk-navy);
+  font-family: var(--tk-font-head);
+  text-transform: uppercase;
+}
+[data-tk-theme='playful'] .tk-fx-day { grid-row: 1 / 3; display: flex; align-items: baseline; font-size: 1.9rem; font-weight: 900; letter-spacing: -0.04em; min-width: 5.5rem; }
+[data-tk-theme='playful'] .tk-fx-month { font-size: 0.8rem; letter-spacing: 0; margin-left: 0.2rem; }
+[data-tk-theme='playful'] .tk-fx-weekday { font-size: 0.625rem; font-weight: 700; align-self: end; }
+[data-tk-theme='playful'] .tk-fx-when .tk-fx-time { display: block; font-size: 0.9rem; font-weight: 800; align-self: start; }
+[data-tk-theme='playful'] .tk-fx-tbc { font-size: 1.25rem; font-weight: 900; }
+[data-tk-theme='playful'] .tk-fx-home { justify-content: flex-end; }
+[data-tk-theme='playful'] .tk-fx-name { font-family: var(--tk-font-head); font-weight: 800; font-size: 0.8125rem; text-transform: uppercase; }
+[data-tk-theme='playful'] .tk-fx-mid { font-family: var(--tk-font-head); }
+[data-tk-theme='playful'] .tk-fx-vs { color: var(--tk-navy); font-weight: 900; font-size: 0; }
+[data-tk-theme='playful'] .tk-fx-vs::after { content: 'vs.'; font-size: 0.875rem; }
+[data-tk-theme='playful'] .tk-fx-score {
+  display: grid;
+  place-items: center;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.5rem;
+  background: var(--tk-navy);
+  color: var(--tk-cream);
+  font-size: 1rem;
+}
+[data-tk-theme='playful'] .tk-fx-sep { opacity: 0.5; }
+[data-tk-theme='playful'] .tk-fx-info { justify-content: center; color: var(--tk-navy); opacity: 0.75; font-weight: 600; }
+
+[data-tk-theme='playful'] .tk-bracket { --tk-muted: #6d70a6; background: var(--tk-cream); color: var(--tk-navy); border-radius: 1.5rem; box-shadow: 0 0.4rem 0 rgb(12 14 60 / 0.35); }
+[data-tk-theme='playful'] .tk-bracket-head { background: var(--tk-orange); color: #fff; }
+[data-tk-theme='playful'] .tk-bracket-name { font-weight: 800; font-size: 0.875rem; text-transform: uppercase; }
+
+[data-tk-theme='playful'] .tk-board { background: var(--tk-cream); color: var(--tk-navy); border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 0.4rem 0 rgb(12 14 60 / 0.35); --tk-muted: #6d70a6; }
+[data-tk-theme='playful'] .tk-board .tk-group-name { background: var(--tk-navy); }
+[data-tk-theme='playful'] .tk-board .tk-board-icon { color: var(--tk-orange); }
+[data-tk-theme='playful'] .tk-board-row { border-bottom: 2px dashed rgb(27 31 120 / 0.12); }
+[data-tk-theme='playful'] .tk-board-row[data-rank='1'] .tk-pos { background: var(--tk-orange); color: #fff; }
+[data-tk-theme='playful'] .tk-board-name { font-weight: 800; }
+[data-tk-theme='playful'] .tk-board-val { font-family: var(--tk-font-head); }
+
+
+/* ── Narrow screens: collapse the wide fixture layouts ─────────────────── */
+@media (max-width: 640px) {
+  [data-tk-theme='classic'] .tk-fx,
+  [data-tk-theme='midnight'] .tk-fx {
+    grid-template-columns: 4rem minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 0.5rem;
+  }
+  [data-tk-theme] .tk-fx .tk-crest { display: none; }
+  [data-tk-theme='editorial'] .tk-fx { grid-template-columns: 3rem minmax(0, 1fr) 1.75rem minmax(0, 1fr) 3rem; }
+  [data-tk-theme='editorial'] .tk-fx-score { width: 2.75rem; height: 2.75rem; font-size: 1.4rem; }
+  [data-tk-theme='volt'] .tk-fx { --cut: 1.1rem; padding-left: 1.4rem; padding-right: 1.4rem; }
+  [data-tk-theme='volt'] .tk-fx-mid { min-width: 0; padding: 0.3rem 0.6rem; }
+  [data-tk-theme='volt'] .tk-fx-score, [data-tk-theme='volt'] .tk-fx-vs { font-size: 1.75rem; }
+  [data-tk-theme='playful'] .tk-fx {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'when when when' 'home mid away' 'info info info';
+    row-gap: 0.4rem;
+    border-radius: 1.5rem;
+    padding: 0.9rem 1rem;
+  }
+  [data-tk-theme='playful'] .tk-fx-when { justify-content: center; }
+  [data-tk-theme='playful'] .tk-fx-day { font-size: 1.5rem; min-width: 0; }
+}
+
+
+/* ── BracketTree re-skin (shared admin component, so Tailwind classes) ─── */
+[data-tk-theme] .tk-bracket-body .bg-white { background-color: var(--tk-card); }
+[data-tk-theme] .tk-bracket-body .bg-gray-50\/60 { background-color: color-mix(in srgb, var(--tk-card) 55%, transparent); }
+[data-tk-theme] .tk-bracket-body .border-gray-100,
+[data-tk-theme] .tk-bracket-body .border-gray-200 { border-color: var(--tk-card-line); }
+[data-tk-theme] .tk-bracket-body .text-gray-700 { color: var(--tk-card-text); }
+[data-tk-theme] .tk-bracket-body .text-gray-400,
+[data-tk-theme] .tk-bracket-body .text-gray-300 { color: var(--tk-card-muted); }
+[data-tk-theme] .tk-bracket-body .bg-emerald-50 { background-color: var(--tk-win-bg); }
+[data-tk-theme] .tk-bracket-body .text-emerald-900 { color: var(--tk-win-text); }
+[data-tk-theme] .tk-bracket-body .text-emerald-500 { color: currentColor; }
+[data-tk-theme] .tk-bracket-body .rounded-lg,
+[data-tk-theme] .tk-bracket-body .rounded-md { border-radius: calc(var(--tk-radius) * 0.6); }
+[data-tk-theme] .tk-bracket-body .uppercase.tracking-wide {
+  background: color-mix(in srgb, var(--tk-q) 22%, transparent);
+  color: inherit;
+  font-family: var(--tk-font-head);
+}
+[data-tk-theme='volt'] .tk-bracket-body .uppercase.tracking-wide { font-size: 1rem; font-weight: 400; letter-spacing: 0.06em; }
+[data-tk-theme='volt'] .tk-bracket-body .rounded-lg { border-radius: 0; }
+
+
+/* ── Picker preview tiles ──────────────────────────────────────────────── */
+.tk-preview-frame { height: 11rem; overflow: hidden; }
+.tk-mini { zoom: 0.36; min-height: calc(11rem / 0.36); }
+.tk-mini .tk-shell { padding: 1.75rem 1.75rem 0; }
+.tk-mini .tk-hero { margin-bottom: 1.25rem; }
+.tk-mini .tk-hero::after { display: none; }
+.tk-mini .tk-title { font-size: 3.5rem; }
+.tk-mini .tk-group { margin-bottom: 1.5rem; }
+.tk-mini .tk-live-dot { animation: none; }

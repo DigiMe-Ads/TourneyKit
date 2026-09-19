@@ -1,51 +1,83 @@
 'use client'
 
 import { useState } from 'react'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Calendar, MapPin, Clock } from 'lucide-react'
-import { cn, formatKickoff, byKickoff } from '@/lib/utils'
+import { MapPin, Clock } from 'lucide-react'
+import { byKickoff } from '@/lib/utils'
+import { Crest } from './crest'
 
 interface Props {
   groups: any[]
   matches: any[]
 }
 
-export function FixtureRow({ match, teamName, groupLabel }: {
+/** Kickoff split into the pieces the themes lay out separately (big date, weekday, time). */
+function kickoffParts(iso?: string | null) {
+  if (!iso) return null
+  const d = new Date(iso)
+  return {
+    day: d.toLocaleDateString('en-GB', { day: 'numeric' }),
+    month: d.toLocaleDateString('en-GB', { month: 'short' }),
+    weekday: d.toLocaleDateString('en-GB', { weekday: 'short' }),
+    time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+  }
+}
+
+export function FixtureCard({ match, teamName, groupLabel }: {
   match: any
   teamName: (id: string | null) => string | null
   groupLabel?: string
 }) {
-  const kickoff = formatKickoff(match.scheduled_at)
+  const kickoff = kickoffParts(match.scheduled_at)
+  const done = match.status === 'completed'
+  const home = teamName(match.home_team_id)
+  const away = teamName(match.away_team_id)
+  const homeWon = done && match.home_score > match.away_score
+  const awayWon = done && match.away_score > match.home_score
 
   return (
-    <div className="flex flex-col gap-1.5 py-2 border-b border-gray-50 last:border-0 text-sm">
-      <div className="flex items-center gap-3">
-        <span className="flex-1 text-right text-gray-700">{teamName(match.home_team_id) ?? '—'}</span>
-        <span className={cn(
-          'font-semibold tabular-nums px-3 py-0.5 rounded min-w-[60px] text-center shrink-0',
-          match.status === 'completed' ? 'bg-gray-100 text-gray-900' : 'text-gray-300'
-        )}>
-          {match.status === 'completed' ? `${match.home_score} – ${match.away_score}` : 'vs'}
-        </span>
-        <span className="flex-1 text-left text-gray-700">{teamName(match.away_team_id) ?? '—'}</span>
+    <article className="tk-fx" data-status={done ? 'completed' : 'scheduled'}>
+      <div className="tk-fx-when">
+        {kickoff ? (
+          <>
+            <span className="tk-fx-day">{kickoff.day}<span className="tk-fx-month">{kickoff.month}</span></span>
+            <span className="tk-fx-weekday">{kickoff.weekday}</span>
+            <span className="tk-fx-time">{kickoff.time}</span>
+          </>
+        ) : (
+          <span className="tk-fx-tbc">TBC</span>
+        )}
       </div>
-      {(kickoff || match.venue || groupLabel) && (
-        <div className="flex items-center justify-center gap-2 flex-wrap text-xs">
-          {groupLabel && <Badge variant="outline">{groupLabel}</Badge>}
-          {kickoff && (
-            <span className="inline-flex items-center gap-1 text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-              <Calendar size={11} /> {kickoff}
-            </span>
-          )}
-          {match.venue && (
-            <span className="inline-flex items-center gap-1 text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">
-              <MapPin size={11} /> {match.venue}
-            </span>
-          )}
+
+      <div className="tk-fx-side tk-fx-home" data-won={homeWon || undefined}>
+        <Crest name={home} />
+        <span className="tk-fx-name">{home ?? 'TBD'}</span>
+      </div>
+
+      <div className="tk-fx-mid">
+        {done ? (
+          <>
+            <span className="tk-fx-score" data-won={homeWon || undefined}>{match.home_score}</span>
+            <span className="tk-fx-sep" aria-hidden="true" />
+            <span className="tk-fx-score" data-won={awayWon || undefined}>{match.away_score}</span>
+          </>
+        ) : (
+          <span className="tk-fx-vs">{kickoff ? kickoff.time : 'vs'}</span>
+        )}
+        {done && <span className="tk-fx-ft">FT</span>}
+      </div>
+
+      <div className="tk-fx-side tk-fx-away" data-won={awayWon || undefined}>
+        <span className="tk-fx-name">{away ?? 'TBD'}</span>
+        <Crest name={away} />
+      </div>
+
+      {(groupLabel || match.venue) && (
+        <div className="tk-fx-info">
+          {groupLabel && <span className="tk-fx-tag">{groupLabel}</span>}
+          {match.venue && <span className="tk-fx-venue"><MapPin size={11} /> {match.venue}</span>}
         </div>
       )}
-    </div>
+    </article>
   )
 }
 
@@ -63,23 +95,20 @@ export function PublicFixtures({ groups, matches }: Props) {
   }
 
   if (groupMatches.length === 0) {
-    return <div className="text-center py-16 text-gray-400">Fixtures not yet generated.</div>
+    return <div className="tk-empty">Fixtures not yet generated.</div>
   }
 
   const hasSchedule = groupMatches.some((m: any) => m.scheduled_at)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="tk-fixtures">
       {hasSchedule && (
-        <div className="flex justify-end">
+        <div className="tk-toolbar">
           <button
+            type="button"
             onClick={() => setSortByTime(s => !s)}
-            className={cn(
-              'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors',
-              sortByTime
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
-            )}
+            data-active={sortByTime || undefined}
+            className="tk-chip-btn"
           >
             <Clock size={13} />
             Sort by kickoff time
@@ -88,11 +117,14 @@ export function PublicFixtures({ groups, matches }: Props) {
       )}
 
       {sortByTime ? (
-        <Card>
-          <h3 className="font-semibold text-gray-900 mb-4">All fixtures · by kickoff time</h3>
-          <div className="flex flex-col gap-2">
+        <section className="tk-fx-group">
+          <header className="tk-group-head">
+            <h3 className="tk-group-name">All fixtures</h3>
+            <span className="tk-group-rule" aria-hidden="true" />
+          </header>
+          <div className="tk-fx-list">
             {[...groupMatches].sort(byKickoff).map((m: any) => (
-              <FixtureRow
+              <FixtureCard
                 key={m.id}
                 match={m}
                 teamName={teamName}
@@ -100,20 +132,23 @@ export function PublicFixtures({ groups, matches }: Props) {
               />
             ))}
           </div>
-        </Card>
+        </section>
       ) : (
         groups.map((group: any) => {
           const gMatches = groupMatches.filter((m: any) => m.group_id === group.id)
           if (gMatches.length === 0) return null
           return (
-            <Card key={group.id}>
-              <h3 className="font-semibold text-gray-900 mb-4">{group.name}</h3>
-              <div className="flex flex-col gap-2">
+            <section key={group.id} className="tk-fx-group">
+              <header className="tk-group-head">
+                <h3 className="tk-group-name">{group.name}</h3>
+                <span className="tk-group-rule" aria-hidden="true" />
+              </header>
+              <div className="tk-fx-list">
                 {gMatches.map((m: any) => (
-                  <FixtureRow key={m.id} match={m} teamName={teamName} />
+                  <FixtureCard key={m.id} match={m} teamName={teamName} />
                 ))}
               </div>
-            </Card>
+            </section>
           )
         })
       )}

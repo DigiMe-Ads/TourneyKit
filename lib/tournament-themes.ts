@@ -1,28 +1,35 @@
-// Design themes for the public /t/[slug] view. Each one changes fonts, page
-// background, card styling, corner radius and accent — not just an accent colour.
-// The visual tokens live in globals.css under [data-tk-theme]; this file is the
-// metadata the picker renders. Keep the ids in sync with the DB constraint
-// `tournaments_theme_check`.
+// Design themes for the public /t/[slug] view. Each one is its own layout language —
+// fonts, page art, table shape, fixture cards — not just an accent colour.
+// The styles live in app/tournament-themes.css under [data-tk-theme]; this file is
+// the metadata the picker renders. Keep the ids in sync with the DB constraint
+// `tournaments_theme_check` (see supabase/tournament_themes.sql).
+//
+// The ids predate the current designs, so they don't all match their labels.
 export const TOURNAMENT_THEMES = {
   classic: {
-    label: 'Classic',
-    tagline: 'Clean and professional',
-    description: 'Crisp white cards and a confident green accent. Safe for clubs, workplaces and sponsors.',
-  },
-  playful: {
-    label: 'Playful',
-    tagline: 'Bright and kid-friendly',
-    description: 'Big rounded corners, a warm background and rounded lettering. Built for school and junior events.',
+    label: 'Broadcast',
+    tagline: 'TV league table',
+    description: 'Navy-to-magenta gradient, big position numbers and a single wide white table. Feels like a league broadcast graphic.',
   },
   midnight: {
-    label: 'Midnight',
-    tagline: 'Dark and serious',
-    description: 'High-contrast scoreboard look with sharp edges and uppercase headings. Great on big screens.',
+    label: 'Arena',
+    tagline: 'Esports leaderboard',
+    description: 'Dark teal, condensed uppercase type and solid-filled rows for teams that qualify. Built for gaming and big screens.',
   },
   editorial: {
-    label: 'Editorial',
-    tagline: 'Formal and prestigious',
-    description: 'Ivory paper, serif headlines and a deep claret accent. Suits finals, cups and invitationals.',
+    label: 'Noir',
+    tagline: 'Black and white results',
+    description: 'Pure monochrome with a light burst, extra-wide lettering and boxed scores inside outlined frames.',
+  },
+  volt: {
+    label: 'Volt',
+    tagline: 'Matchday poster',
+    description: 'Black and electric lime with hexagon crests and angled match cards. Loud, sporty and made for fixtures.',
+  },
+  playful: {
+    label: 'Rally',
+    tagline: 'Bold and warm',
+    description: 'Navy, orange and cream with pill-shaped fixture bars and chunky rounded type. Friendly for clubs, schools and juniors.',
   },
 } as const
 
