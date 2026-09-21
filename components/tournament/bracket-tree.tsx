@@ -234,6 +234,9 @@ export function BracketTree({ bracket, matches, slots, teamName, onEditMatch, th
   const finalTie = columns[columns.length - 1]?.[0] ?? []
   const finalResult = finalTie.length > 0 ? getTieResult(finalTie, bracket.away_goals_rule) : null
   const champion = finalResult?.winnerId ?? null
+  // The final's single tie fills the whole bracket height, so the champion column
+  // uses the same slot height to sit level with the final match card.
+  const finalSlotH = baseSlot * Math.pow(2, columns.length - 1)
 
   return (
     <div className="flex flex-col gap-4">
@@ -258,14 +261,31 @@ export function BracketTree({ bracket, matches, slots, teamName, onEditMatch, th
             </div>
           )
         })}
-      </div>
 
-      {champion && (
-        <div className={cn('flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r text-white w-fit', theme.gradient)}>
-          <Trophy size={18} />
-          <span className="text-sm font-semibold">{teamName(champion) ?? 'Champions'} win the {bracket.name}!</span>
-        </div>
-      )}
+        {champion && (
+          <div className="flex items-start">
+            <svg
+              width={CONNECTOR_W}
+              height={2}
+              className="shrink-0"
+              style={{ marginTop: HEADER_H + finalSlotH / 2 - 1 }}
+            >
+              <line x1={0} y1={1} x2={CONNECTOR_W} y2={1} stroke={theme.line} strokeWidth={1.5} />
+            </svg>
+            <div className="flex flex-col">
+              <div className={cn('text-xs font-semibold uppercase tracking-wide mb-2 px-2.5 py-1 rounded-md w-fit whitespace-nowrap', theme.light, theme.text)}>
+                Champion
+              </div>
+              <div style={{ height: finalSlotH }} className="flex items-center">
+                <div className={cn('flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r text-white shrink-0', theme.gradient)}>
+                  <Trophy size={18} />
+                  <span className="text-sm font-semibold whitespace-nowrap">{teamName(champion) ?? 'Champions'} win the {bracket.name}!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
