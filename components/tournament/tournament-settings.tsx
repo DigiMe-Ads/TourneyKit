@@ -66,7 +66,16 @@ export function TournamentSettings({ tournament }: Props) {
     const supabase = createClient()
     const { error } = await supabase.from('tournaments').update({ theme: next }).eq('id', tournament.id)
     setSavingTheme(null)
-    if (error) { toast.error(error.message); return }
+    if (error) {
+      // 23514 = check constraint violation: the DB's tournaments_theme_check
+      // predates this theme id. Fixed by running supabase/tournament_themes.sql.
+      toast.error(
+        error.code === '23514'
+          ? `Your database doesn't allow the "${TOURNAMENT_THEMES[next].label}" theme yet — run supabase/tournament_themes.sql.`
+          : error.message
+      )
+      return
+    }
     setTheme(next)
     toast.success(`Theme set to ${TOURNAMENT_THEMES[next].label}`)
     router.refresh()
