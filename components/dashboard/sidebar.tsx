@@ -34,7 +34,9 @@ export function Sidebar({ user }: SidebarProps) {
     if (signingOut) return
     setSigningOut(true)
     const supabase = createClient()
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    setSigningOut(false)
+    if (error) { toast.error(error.message); return }
     toast.success('Signed out')
     router.push('/')
     router.refresh()

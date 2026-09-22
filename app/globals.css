@@ -64,3 +64,11 @@ body {
 .dark .bg-purple-50 { background-color: rgba(168, 85, 247, 0.14); }
 .dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.2); }
 
+/*
+ * The homepage hero uses a gradient (from-emerald-50 to-white) rather than a
+ * plain bg-* class, so the class-matching overrides above never touch it —
+ * leaving its text-gray-900 heading (recoloured near-white by the rule above)
+ * on a background that stayed light. Give the gradient itself a dark variant.
+ */
+.dark .hero-gradient { background-image: linear-gradient(to bottom, #064e3b, #111827); }
+

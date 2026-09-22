@@ -31,6 +31,14 @@ const STATUSES = [
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024
 
+// Storage paths look like ".../object/public/tournament-logos/<path>" — pull out
+// just the <path> part so a previous logo can be deleted, not just unlinked.
+function storagePathFromPublicUrl(url: string): string | null {
+  const marker = '/tournament-logos/'
+  const i = url.indexOf(marker)
+  return i === -1 ? null : url.slice(i + marker.length)
+}
+
 export function TournamentSettings({ tournament }: Props) {
   const router = useRouter()
   const [status, setStatus] = useState(tournament.status)
@@ -123,6 +131,11 @@ export function TournamentSettings({ tournament }: Props) {
     setUploadingLogo(false)
     if (updateErr) { toast.error(updateErr.message); return }
 
+    // Best-effort cleanup of the file this one just replaced — don't block the
+    // (already-successful) update on it.
+    const previousPath = logoUrl ? storagePathFromPublicUrl(logoUrl) : null
+    if (previousPath) supabase.storage.from('tournament-logos').remove([previousPath]).catch(() => {})
+
     setLogoUrl(publicUrl)
     toast.success('Logo updated')
     router.refresh()
@@ -134,6 +147,10 @@ export function TournamentSettings({ tournament }: Props) {
     const { error } = await supabase.from('tournaments').update({ logo_url: null }).eq('id', tournament.id)
     setRemovingLogo(false)
     if (error) { toast.error(error.message); return }
+
+    const previousPath = logoUrl ? storagePathFromPublicUrl(logoUrl) : null
+    if (previousPath) supabase.storage.from('tournament-logos').remove([previousPath]).catch(() => {})
+
     setLogoUrl(null)
     toast.success('Logo removed')
     router.refresh()

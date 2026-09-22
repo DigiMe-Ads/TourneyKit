@@ -287,11 +287,16 @@ export function MatchEditorModal({ match, homeTeamName, awayTeamName, tournament
   const aetIsDraw = aetEntered && Number(homeAet) === Number(awayAet)
   const stillDraw = showAet ? (aetEntered ? aetIsDraw : true) : isDraw
   const showPens = !!match.bracket_id && !!bracket?.penalties && stillDraw
+  const hasScores = home !== '' && away !== ''
+  // Clearing both fields on an already-completed match doesn't touch the saved
+  // result or standings (there's no supported "undo" path here) — block Save
+  // and say so, instead of letting it look like the save silently did nothing.
+  const clearingCompletedResult = match.status === 'completed' && !hasScores
 
   async function save() {
+    if (clearingCompletedResult) return
     setSaving(true)
     const supabase = createClient()
-    const hasScores = home !== '' && away !== ''
 
     if (hasScores && match.group_id) {
       // Must run before updating the match row so it can reverse the previous result
@@ -315,14 +320,14 @@ export function MatchEditorModal({ match, homeTeamName, awayTeamName, tournament
       updates.home_score = Number(home)
       updates.away_score = Number(away)
       updates.status = 'completed'
-      if (showAet) {
-        updates.home_score_aet = homeAet !== '' ? Number(homeAet) : null
-        updates.away_score_aet = awayAet !== '' ? Number(awayAet) : null
-      }
-      if (showPens) {
-        updates.home_pens = homePens !== '' ? Number(homePens) : null
-        updates.away_pens = awayPens !== '' ? Number(awayPens) : null
-      }
+      // Always set these (not just when the AET/pens inputs are showing) so that
+      // correcting a previously-drawn score back to a decisive result clears any
+      // stale extra-time/penalty scores left over from before the correction,
+      // instead of leaving them stuck on the fixture.
+      updates.home_score_aet = showAet && homeAet !== '' ? Number(homeAet) : null
+      updates.away_score_aet = showAet && awayAet !== '' ? Number(awayAet) : null
+      updates.home_pens = showPens && homePens !== '' ? Number(homePens) : null
+      updates.away_pens = showPens && awayPens !== '' ? Number(awayPens) : null
     }
 
     const { error } = await supabase.from('matches').update(updates).eq('id', match.id)
@@ -442,9 +447,15 @@ export function MatchEditorModal({ match, homeTeamName, awayTeamName, tournament
           <MatchEventsEditor match={match} tournament={tournament} />
         )}
 
+        {clearingCompletedResult && (
+          <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            Clearing a completed result isn&apos;t supported here — enter a new score instead, or leave the existing one in place.
+          </p>
+        )}
+
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} loading={saving}>Save</Button>
+          <Button onClick={save} loading={saving} disabled={clearingCompletedResult}>Save</Button>
         </div>
       </div>
     </Modal>

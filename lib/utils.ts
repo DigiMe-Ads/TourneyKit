@@ -28,11 +28,15 @@ export function byKickoff(a: { scheduled_at?: string | null }, b: { scheduled_at
 }
 
 export function generateSlug(name: string): string {
-  return name
+  const base = name
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .trim()
-    + '-' + Math.random().toString(36).substring(2, 7)
+    .replace(/^-|-$/g, '')
+
+  // A name with no letters or digits (emoji-only, punctuation-only) strips to
+  // nothing — fall back to a base word instead of a slug that's just a
+  // leading hyphen plus random characters.
+  return (base || 'tournament') + '-' + Math.random().toString(36).substring(2, 7)
 }

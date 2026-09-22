@@ -106,6 +106,30 @@ function SingleMatchCard({ match, result, teamName, onEditMatch }: {
   )
 }
 
+function AggRow({ teamId, agg, isWinner, isLoser, teamName }: {
+  teamId: string | null
+  agg: number | null
+  isWinner: boolean
+  isLoser: boolean
+  teamName: (id: string | null) => string | null
+}) {
+  const name = teamId ? (teamName(teamId) ?? 'Unknown team') : 'TBD'
+  return (
+    <div className={cn(
+      'flex items-center justify-between px-2.5 py-1 text-sm rounded-md',
+      isWinner && 'bg-emerald-50 font-semibold text-emerald-900',
+      isLoser && 'text-gray-400',
+      !isWinner && !isLoser && 'text-gray-700'
+    )}>
+      <span className="truncate flex items-center gap-1 min-w-0">
+        {isWinner && <ChevronRight size={13} className="text-emerald-500 shrink-0" />}
+        <span className="truncate">{name}</span>
+      </span>
+      {agg != null && <span className="font-bold tabular-nums shrink-0 ml-2">{agg}</span>}
+    </div>
+  )
+}
+
 function TieTwoLegsCard({ legs, result, teamName, onEditMatch }: {
   legs: any[]
   result: TieResult | null
@@ -130,29 +154,11 @@ function TieTwoLegsCard({ legs, result, teamName, onEditMatch }: {
     return a != null && b != null ? `${a}–${b}` : '–'
   }
 
-  function AggRow({ teamId, agg, isWinner, isLoser }: { teamId: string | null; agg: number | null; isWinner: boolean; isLoser: boolean }) {
-    const name = teamId ? (teamName(teamId) ?? 'Unknown team') : 'TBD'
-    return (
-      <div className={cn(
-        'flex items-center justify-between px-2.5 py-1 text-sm rounded-md',
-        isWinner && 'bg-emerald-50 font-semibold text-emerald-900',
-        isLoser && 'text-gray-400',
-        !isWinner && !isLoser && 'text-gray-700'
-      )}>
-        <span className="truncate flex items-center gap-1 min-w-0">
-          {isWinner && <ChevronRight size={13} className="text-emerald-500 shrink-0" />}
-          <span className="truncate">{name}</span>
-        </span>
-        {agg != null && <span className="font-bold tabular-nums shrink-0 ml-2">{agg}</span>}
-      </div>
-    )
-  }
-
   return (
     <div style={{ width: CARD_W, height: CARD_H_LEGS }} className="rounded-lg border border-gray-200 bg-white flex flex-col justify-center overflow-hidden shrink-0">
-      <AggRow teamId={teamA} agg={aggA} isWinner={winnerId === teamA} isLoser={!!winnerId && winnerId !== teamA} />
+      <AggRow teamId={teamA} agg={aggA} isWinner={winnerId === teamA} isLoser={!!winnerId && winnerId !== teamA} teamName={teamName} />
       <div className="border-t border-gray-100" />
-      <AggRow teamId={teamB} agg={aggB} isWinner={winnerId === teamB} isLoser={!!winnerId && winnerId !== teamB} />
+      <AggRow teamId={teamB} agg={aggB} isWinner={winnerId === teamB} isLoser={!!winnerId && winnerId !== teamB} teamName={teamName} />
       <div className="flex items-center justify-between px-2.5 h-[22px] text-[10px] text-gray-400">
         <span>L1 {legScore(leg1A, leg1B)} · L2 {legScore(leg2A, leg2B)}</span>
         {onEditMatch && (

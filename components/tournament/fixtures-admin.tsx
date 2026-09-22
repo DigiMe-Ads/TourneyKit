@@ -21,7 +21,10 @@ export function FixturesAdmin({ tournament }: Props) {
       const gt = g.group_teams?.find((t: any) => t.team_id === id)
       if (gt) return gt.teams?.name ?? id
     }
-    return id
+    // The team may have been removed from its group after this fixture was
+    // generated — fall back to the tournament's own team list (matching
+    // GroupsAdmin/BracketsAdmin) instead of showing the raw id.
+    return tournament.teams?.find((t: any) => t.id === id)?.name ?? id
   }
 
   if (matches.length === 0) {

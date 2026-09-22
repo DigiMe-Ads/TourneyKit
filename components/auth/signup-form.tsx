@@ -30,7 +30,7 @@ export function SignupForm() {
   async function onSubmit(data: FormData) {
     setLoading(true)
     const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
+    const { data: signUpData, error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
@@ -45,8 +45,26 @@ export function SignupForm() {
       return
     }
 
-    toast.success('Account created! Check your email to confirm.')
-    router.push('/dashboard')
+    // Supabase returns success with no error for signUp() against an email that's
+    // already registered (it deliberately doesn't reveal which, to avoid leaking
+    // who has an account) — an empty identities array is how it signals this.
+    if (signUpData.user && signUpData.user.identities?.length === 0) {
+      toast.error('An account with this email already exists. Try logging in instead.')
+      setLoading(false)
+      return
+    }
+
+    if (signUpData.session) {
+      // Email confirmation is off for this project — already signed in.
+      toast.success('Account created!')
+      router.push('/dashboard')
+    } else {
+      // Confirmation required — there's no session yet, so /dashboard would just
+      // bounce back to /login. Send them there directly with the real next step.
+      toast.success('Account created! Check your email to confirm, then log in.')
+      router.push('/login')
+    }
+    setLoading(false)
   }
 
   return (

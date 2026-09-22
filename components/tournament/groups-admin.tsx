@@ -130,8 +130,19 @@ export function GroupsAdmin({ tournament }: Props) {
     for (const group of groups) {
       const teams = (group.group_teams ?? []).map((gt: any) => gt.team_id)
       if (teams.length < 2) continue
+
+      // Pairs that already have a fixture in this group (either home/away order)
+      // — skip them so re-running this after adding a team never duplicates matches.
+      const existingPairs = new Set(
+        groupMatches
+          .filter((m: any) => m.group_id === group.id)
+          .map((m: any) => [m.home_team_id, m.away_team_id].sort().join('|'))
+      )
+
       for (let i = 0; i < teams.length; i++) {
         for (let j = i + 1; j < teams.length; j++) {
+          const key = [teams[i], teams[j]].sort().join('|')
+          if (existingPairs.has(key)) continue
           insertMatches.push({
             tournament_id: tournament.id,
             group_id: group.id,
@@ -144,7 +155,11 @@ export function GroupsAdmin({ tournament }: Props) {
     }
 
     if (insertMatches.length === 0) {
-      toast.error('Assign at least 2 teams to a group first')
+      toast.error(
+        groupMatches.length > 0
+          ? 'All possible fixtures already exist for these groups'
+          : 'Assign at least 2 teams to a group first'
+      )
       setGeneratingFixtures(false)
       return
     }
@@ -153,7 +168,7 @@ export function GroupsAdmin({ tournament }: Props) {
     if (error) {
       toast.error(error.message)
     } else {
-      toast.success(`${insertMatches.length} fixtures generated`)
+      toast.success(`${insertMatches.length} fixture${insertMatches.length !== 1 ? 's' : ''} generated`)
       router.refresh()
     }
     setGeneratingFixtures(false)
@@ -165,11 +180,30 @@ export function GroupsAdmin({ tournament }: Props) {
       return
     }
 
+    // Validate every feeder bracket's qualifier count against its configured size
+    // *before* writing anything — a mismatch here used to be a cosmetic warning
+    // only, which let "Advance to knockout stage" truncate an odd number of
+    // qualifiers (silently dropping the last team) or create matches at a round
+    // number the bracket-size-derived UI can never render.
+    for (const bracket of feederBrackets) {
+      if ((tournament.matches ?? []).some((m: any) => m.bracket_id === bracket.id)) continue
+      const positions: number[] = bracket.feed_from_config?.positions ?? []
+      if (positions.length === 0) continue
+      const qualifierCount = positions.length * groups.length
+      if (qualifierCount !== bracket.size) {
+        toast.error(
+          `${bracket.name}: ${groups.length} group${groups.length !== 1 ? 's' : ''} × ${positions.length} position${positions.length !== 1 ? 's' : ''} = ${qualifierCount} qualifiers, but the bracket is set up for ${bracket.size} teams. Fix the qualifying positions or bracket size in the Brackets tab first.`
+        )
+        return
+      }
+    }
+
     setAdvancing(true)
     const supabase = createClient()
 
     // 1. Lock in final standings for each group
     const standingsByGroup: Record<string, any[]> = {}
+    const lockedGroupTeamIds: string[] = []
     for (const group of groups) {
       const sorted = sortStandings(group.group_teams ?? [])
       standingsByGroup[group.id] = sorted
@@ -180,9 +214,16 @@ export function GroupsAdmin({ tournament }: Props) {
           .eq('id', sorted[i].id)
         if (error) {
           toast.error('Failed to lock standings: ' + error.message)
+          // Roll back the final_position values this call already set, so a
+          // retry doesn't have to guess which groups were already locked.
+          if (lockedGroupTeamIds.length > 0) {
+            await supabase.from('group_teams').update({ final_position: null }).in('id', lockedGroupTeamIds)
+          }
           setAdvancing(false)
+          router.refresh()
           return
         }
+        lockedGroupTeamIds.push(sorted[i].id)
       }
     }
 
@@ -201,7 +242,7 @@ export function GroupsAdmin({ tournament }: Props) {
       )
       if (qualifiers.length < 2) continue
 
-      const n = qualifiers.length - (qualifiers.length % 2)
+      const n = qualifiers.length
       const round = n / 2
 
       const slotInserts: any[] = []
@@ -239,6 +280,10 @@ export function GroupsAdmin({ tournament }: Props) {
       if (slotError) {
         toast.error(`Failed to seed ${bracket.name}: ` + slotError.message)
         setAdvancing(false)
+        // Refresh so a retry sees any earlier brackets in this loop that DID get
+        // seeded successfully — without this, stale props would make the retry
+        // seed those brackets a second time.
+        router.refresh()
         return
       }
 
@@ -246,6 +291,7 @@ export function GroupsAdmin({ tournament }: Props) {
       if (matchError) {
         toast.error(`Failed to create ${bracket.name} fixtures: ` + matchError.message)
         setAdvancing(false)
+        router.refresh()
         return
       }
 
@@ -293,7 +339,7 @@ export function GroupsAdmin({ tournament }: Props) {
             onClick={generateFixtures}
             loading={generatingFixtures}
           >
-            Generate fixtures
+            {groupMatches.length > 0 ? 'Add missing fixtures' : 'Generate fixtures'}
           </Button>
           {feederBrackets.length > 0 && (
             knockoutPopulated ? (

@@ -81,7 +81,10 @@ export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
     setData(prev => ({ ...prev, ...partial }))
   }
 
+  const nameMissing = data.name.trim() === ''
+
   async function handleSubmit() {
+    if (nameMissing) { toast.error('Give your tournament a name first'); setStep(0); return }
     setSaving(true)
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -113,6 +116,18 @@ export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
 
     const tid = tournament.id
 
+    // Steps 2-5 have no database transaction to wrap them in, so a failure partway
+    // through would otherwise leave an empty, broken tournament behind — occupying
+    // the Free plan's one-active-tournament slot until someone notices and deletes
+    // it by hand. `fail` deletes that tournament (cascading to anything already
+    // created under it) before surfacing the original error, so a failed attempt
+    // leaves nothing behind to clean up.
+    async function fail(message: string) {
+      await supabase.from('tournaments').delete().eq('id', tid)
+      toast.error(message)
+      setSaving(false)
+    }
+
     // 2. Create group stage
     const { data: groupStage, error: gsErr } = await supabase
       .from('group_stages')
@@ -121,8 +136,7 @@ export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
       .single()
 
     if (gsErr || !groupStage) {
-      toast.error(gsErr?.message || 'Failed to create group stage')
-      setSaving(false)
+      await fail(gsErr?.message || 'Failed to create group stage')
       return
     }
 
@@ -136,7 +150,7 @@ export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
           display_order: i,
         }))
       )
-      if (gErr) { toast.error(gErr.message || 'Failed to create groups'); setSaving(false); return }
+      if (gErr) { await fail(gErr.message || 'Failed to create groups'); return }
     }
 
     // 4. Create brackets
@@ -155,7 +169,7 @@ export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
           display_order: b.displayOrder,
         }))
       )
-      if (bErr) { toast.error(bErr.message || 'Failed to create brackets'); setSaving(false); return }
+      if (bErr) { await fail(bErr.message || 'Failed to create brackets'); return }
     }
 
     // 5. Create teams
@@ -163,7 +177,7 @@ export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
       const { error: teamErr } = await supabase.from('teams').insert(
         data.teams.map(t => ({ tournament_id: tid, name: t.name }))
       )
-      if (teamErr) { toast.error(teamErr.message || 'Failed to add teams'); setSaving(false); return }
+      if (teamErr) { await fail(teamErr.message || 'Failed to add teams'); return }
     }
 
     toast.success('Tournament created!')
@@ -222,14 +236,17 @@ export function TournamentWizard({ isUnlimited }: TournamentWizardProps) {
         {step < STEPS.length - 1 ? (
           <button
             onClick={() => setStep(s => s + 1)}
-            className="px-5 py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+            disabled={step === 0 && nameMissing}
+            title={step === 0 && nameMissing ? 'Give your tournament a name first' : undefined}
+            className="px-5 py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             Continue →
           </button>
         ) : (
           <button
             onClick={handleSubmit}
-            disabled={saving}
+            disabled={saving || nameMissing}
+            title={nameMissing ? 'Give your tournament a name first' : undefined}
             className="px-5 py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
           >
             {saving && <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}

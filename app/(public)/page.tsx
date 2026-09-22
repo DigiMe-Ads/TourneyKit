@@ -50,7 +50,7 @@ export default function LandingPage() {
     <div className="overflow-x-hidden">
 
       {/* Hero */}
-      <section className="relative bg-gradient-to-b from-emerald-50 to-white py-20 md:py-32 px-4">
+      <section className="hero-gradient relative bg-gradient-to-b from-emerald-50 to-white py-20 md:py-32 px-4">
         <div className="max-w-4xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 text-xs font-medium px-3 py-1.5 rounded-full mb-6">
             <Zap size={12} />
